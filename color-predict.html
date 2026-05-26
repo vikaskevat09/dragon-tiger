@@ -1,0 +1,1638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Color Predict — Virtual Casino</title>
+<meta name="theme-color" content="#0a0a0f" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet" />
+<style>
+  /* ============ DESIGN TOKENS ============ */
+  :root{
+    --bg:#0a0a0f;
+    --surface:#12121a;
+    --surface-2:#1a1a26;
+    --surface-3:#22222e;
+    --gold:#c9a84c;
+    --gold-soft:#e6c870;
+    --gold-dark:#8a722f;
+    --red:#e63946;
+    --green:#2ec4b6;
+    --violet:#7b5ea7;
+    --text:#f0ead6;
+    --muted:#6b6b80;
+    --border:rgba(201,168,76,0.18);
+    --border-strong:rgba(201,168,76,0.4);
+    --shadow:0 8px 32px rgba(0,0,0,0.5);
+    --radius:16px;
+    --radius-sm:10px;
+  }
+
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:'DM Sans',system-ui,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    min-height:100vh;
+    overflow-x:hidden;
+    background-image:
+      radial-gradient(ellipse at top, rgba(201,168,76,0.06), transparent 50%),
+      radial-gradient(ellipse at bottom, rgba(123,94,167,0.04), transparent 50%);
+  }
+  h1,h2,h3{font-family:'Playfair Display',serif;letter-spacing:.5px}
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+  input,select{font-family:inherit;color:var(--text)}
+  ::-webkit-scrollbar{height:6px;width:6px}
+  ::-webkit-scrollbar-thumb{background:var(--gold-dark);border-radius:3px}
+
+  /* ============ APP SHELL ============ */
+  .app{
+    max-width:480px;
+    margin:0 auto;
+    min-height:100vh;
+    background:linear-gradient(180deg,#0e0e16 0%,#0a0a0f 100%);
+    box-shadow:0 0 60px rgba(0,0,0,.7);
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    border-left:1px solid var(--border);
+    border-right:1px solid var(--border);
+  }
+  @media(max-width:768px){
+    .app{border:none;box-shadow:none}
+  }
+
+  /* ============ HEADER ============ */
+  .header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    padding:14px 16px;
+    background:linear-gradient(180deg,rgba(201,168,76,0.08),transparent);
+    border-bottom:1px solid var(--border);
+    position:sticky;top:0;z-index:50;
+    backdrop-filter:blur(10px);
+    background-color:rgba(10,10,15,0.85);
+  }
+  .balance{
+    display:flex;align-items:center;gap:6px;
+    background:var(--surface-2);
+    padding:8px 12px;
+    border-radius:999px;
+    border:1px solid var(--border);
+    font-weight:700;
+    font-size:14px;
+    min-width:90px;
+    transition:transform .2s;
+  }
+  .balance.bump{transform:scale(1.08)}
+  .balance .coin{font-size:16px}
+  .balance .amt{color:var(--gold-soft)}
+
+  .logo{
+    font-family:'Playfair Display',serif;
+    font-weight:900;
+    font-size:18px;
+    color:var(--gold);
+    letter-spacing:1.5px;
+    text-align:center;
+    line-height:1;
+    text-shadow:0 0 20px rgba(201,168,76,0.3);
+  }
+  .logo small{display:block;font-family:'DM Sans';font-size:8px;letter-spacing:3px;color:var(--muted);font-weight:500;margin-top:3px}
+
+  .withdraw-btn{
+    background:transparent;
+    border:1px solid var(--border-strong);
+    color:var(--gold-soft);
+    padding:8px 12px;
+    border-radius:999px;
+    font-size:12px;
+    font-weight:700;
+    transition:all .2s;
+  }
+  .withdraw-btn:hover,.withdraw-btn:active{
+    background:var(--gold);
+    color:#1a1208;
+  }
+
+  .stakes-badge{
+    display:none;
+    position:absolute;
+    top:60px;
+    left:50%;
+    transform:translateX(-50%);
+    font-size:9px;
+    letter-spacing:2px;
+    font-weight:700;
+    color:#1a1208;
+    background:linear-gradient(90deg,#c9a84c,#ffd87a,#c9a84c);
+    padding:3px 10px;
+    border-radius:999px;
+    animation:stakesGlow 2s ease-in-out infinite;
+  }
+  body.hardmode .stakes-badge{display:block}
+  @keyframes stakesGlow{
+    0%,100%{box-shadow:0 0 8px rgba(201,168,76,0.5)}
+    50%{box-shadow:0 0 24px rgba(201,168,76,0.95)}
+  }
+
+  /* ============ MAIN CONTENT ============ */
+  .main{padding:16px;display:flex;flex-direction:column;gap:14px;flex:1}
+
+  /* Round info */
+  .round-info{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:10px 14px;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius-sm);
+  }
+  .round-num{font-size:13px;color:var(--muted);font-weight:500}
+  .round-num strong{color:var(--gold-soft);font-weight:700}
+  .status-badge{
+    font-size:11px;font-weight:700;letter-spacing:.5px;
+    padding:5px 10px;border-radius:999px;
+  }
+  .status-badge.open{background:rgba(46,196,182,0.15);color:var(--green);border:1px solid rgba(46,196,182,0.3)}
+  .status-badge.closed{background:rgba(230,57,70,0.15);color:var(--red);border:1px solid rgba(230,57,70,0.3)}
+
+  /* Countdown */
+  .countdown-wrap{
+    display:flex;align-items:center;justify-content:center;
+    padding:8px 0;
+  }
+  .countdown{
+    width:120px;height:120px;
+    position:relative;
+  }
+  .countdown svg{transform:rotate(-90deg);width:100%;height:100%}
+  .countdown circle{fill:none;stroke-width:6;stroke-linecap:round}
+  .countdown .track{stroke:var(--surface-3)}
+  .countdown .progress{stroke:var(--green);transition:stroke .3s}
+  .countdown.amber .progress{stroke:var(--gold-soft)}
+  .countdown.danger .progress{stroke:var(--red);animation:pulseDanger 1s ease-in-out infinite}
+  .countdown .text{
+    position:absolute;inset:0;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    font-family:'Playfair Display',serif;font-weight:900;
+  }
+  .countdown .text .num{font-size:36px;color:var(--text);line-height:1}
+  .countdown .text .lbl{font-size:9px;letter-spacing:2px;color:var(--muted);font-weight:700;margin-top:4px;font-family:'DM Sans'}
+  @keyframes pulseDanger{
+    0%,100%{transform:scale(1)}
+    50%{transform:scale(1.06)}
+  }
+
+  /* Color buttons */
+  .colors{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .color-btn{
+    position:relative;
+    background:var(--surface);
+    border:2px solid transparent;
+    border-radius:var(--radius);
+    padding:14px 6px 10px;
+    transition:all .2s;
+    overflow:hidden;
+    color:var(--text);
+  }
+  .color-btn::before{
+    content:'';position:absolute;inset:0;
+    background:linear-gradient(180deg,var(--clr) 0%,transparent 100%);
+    opacity:.18;transition:opacity .2s;
+  }
+  .color-btn .lbl{
+    position:relative;
+    font-family:'Playfair Display',serif;
+    font-weight:900;
+    font-size:18px;
+    letter-spacing:2px;
+    color:var(--clr);
+    text-shadow:0 0 12px var(--clr);
+  }
+  .color-btn .mult{
+    position:relative;
+    display:block;
+    font-size:11px;font-weight:700;color:var(--gold-soft);
+    margin-top:2px;
+  }
+  .color-btn .pool{
+    position:relative;
+    display:block;
+    font-size:10px;color:var(--muted);
+    margin-top:6px;
+  }
+  .color-btn[data-color=red]{--clr:var(--red)}
+  .color-btn[data-color=green]{--clr:var(--green)}
+  .color-btn[data-color=violet]{--clr:var(--violet)}
+  .color-btn:active{transform:scale(.96)}
+  .color-btn.selected{
+    border-color:var(--clr);
+    box-shadow:0 0 24px var(--clr),inset 0 0 16px rgba(255,255,255,.05);
+  }
+  .color-btn.selected::before{opacity:.35}
+  .color-btn:disabled{opacity:.4;cursor:not-allowed}
+  .color-btn .ripple{
+    position:absolute;border-radius:50%;
+    transform:scale(0);animation:ripple .6s ease-out;
+    background:rgba(255,255,255,.3);pointer-events:none;
+  }
+  @keyframes ripple{to{transform:scale(4);opacity:0}}
+
+  /* Chips */
+  .chips-wrap{display:flex;flex-direction:column;gap:8px}
+  .chips-label{font-size:11px;color:var(--muted);font-weight:500;letter-spacing:1px;text-transform:uppercase}
+  .chips{
+    display:flex;gap:8px;overflow-x:auto;padding:4px 2px;
+    scrollbar-width:thin;
+  }
+  .chip{
+    flex-shrink:0;
+    width:56px;height:56px;
+    border-radius:50%;
+    background:radial-gradient(circle at 30% 30%,#2a2a38,#15151e);
+    border:3px dashed var(--border-strong);
+    display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:13px;color:var(--text);
+    transition:all .2s;
+    position:relative;
+  }
+  .chip:active{transform:scale(.92)}
+  .chip.selected{
+    background:radial-gradient(circle at 30% 30%,#e6c870,#8a722f);
+    color:#1a1208;
+    border-color:var(--gold);
+    box-shadow:0 0 18px rgba(201,168,76,0.6);
+  }
+  .bet-summary{
+    text-align:center;font-size:13px;color:var(--muted);min-height:18px;
+  }
+  .bet-summary strong{color:var(--gold-soft)}
+
+  /* Place bet button */
+  .place-btn{
+    width:100%;
+    background:linear-gradient(180deg,var(--gold-soft),var(--gold-dark));
+    color:#1a1208;
+    font-weight:700;
+    padding:16px;
+    border-radius:var(--radius);
+    font-size:16px;
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+    transition:all .2s;
+    box-shadow:0 6px 20px rgba(201,168,76,0.25);
+    font-family:'Playfair Display',serif;
+  }
+  .place-btn:active:not(:disabled){transform:translateY(2px);box-shadow:0 2px 10px rgba(201,168,76,0.2)}
+  .place-btn:disabled{opacity:.4;cursor:not-allowed;background:var(--surface-2);color:var(--muted);box-shadow:none}
+
+  /* Result reveal */
+  .reveal{
+    position:relative;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:18px;
+    text-align:center;
+    min-height:120px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    overflow:hidden;
+  }
+  .reveal .spin-wheel{
+    width:80px;height:80px;border-radius:50%;
+    background:conic-gradient(var(--red) 0 45%,var(--green) 45% 90%,var(--violet) 90% 100%);
+    box-shadow:0 0 28px rgba(201,168,76,.3),inset 0 0 12px rgba(0,0,0,.4);
+    animation:spin .35s linear infinite;
+    border:3px solid var(--gold);
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .reveal .result-text{
+    font-family:'Playfair Display',serif;
+    font-weight:900;
+    font-size:24px;
+    letter-spacing:1px;
+  }
+  .reveal .result-sub{
+    margin-top:6px;font-size:13px;color:var(--muted);
+  }
+  .reveal .result-sub.win{color:var(--gold-soft)}
+  .reveal .result-sub.lose{color:var(--red)}
+  .reveal.flash-win{animation:flashWin .8s ease-out}
+  .reveal.flash-lose{animation:flashLose .8s ease-out}
+  @keyframes flashWin{
+    0%{background:rgba(201,168,76,0.4)}
+    100%{background:var(--surface)}
+  }
+  @keyframes flashLose{
+    0%{background:rgba(230,57,70,0.3)}
+    100%{background:var(--surface)}
+  }
+  .reveal .placeholder{color:var(--muted);font-size:13px}
+
+  .floating-amt{
+    position:absolute;
+    font-family:'Playfair Display',serif;
+    font-weight:900;
+    font-size:32px;
+    pointer-events:none;
+    animation:float 1.5s ease-out forwards;
+  }
+  .floating-amt.win{color:var(--gold-soft);text-shadow:0 0 20px var(--gold)}
+  .floating-amt.lose{color:var(--red);text-shadow:0 0 16px var(--red)}
+  @keyframes float{
+    0%{opacity:0;transform:translate(-50%,0) scale(.6)}
+    20%{opacity:1;transform:translate(-50%,-20px) scale(1.1)}
+    100%{opacity:0;transform:translate(-50%,-80px) scale(1)}
+  }
+
+  #confetti{
+    position:absolute;inset:0;pointer-events:none;display:none;
+    width:100%;height:100%;
+  }
+
+  /* History */
+  .section-title{
+    font-size:11px;color:var(--muted);font-weight:700;letter-spacing:2px;text-transform:uppercase;
+    margin-bottom:6px;
+  }
+  .history{
+    display:flex;gap:6px;overflow-x:auto;padding:6px 2px;
+    scrollbar-width:thin;
+  }
+  .dot{
+    flex-shrink:0;
+    width:28px;height:28px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-size:11px;font-weight:700;color:#fff;
+    border:1px solid rgba(255,255,255,.1);
+  }
+  .dot.red{background:var(--red)}
+  .dot.green{background:var(--green)}
+  .dot.violet{background:var(--violet)}
+  .history-empty{font-size:12px;color:var(--muted);padding:8px 0}
+
+  /* Bets table */
+  .bets-table{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius-sm);
+    overflow:hidden;
+  }
+  .bets-row{
+    display:grid;grid-template-columns:1.5fr 1fr 1.5fr;
+    padding:10px 12px;font-size:12px;align-items:center;
+    border-bottom:1px solid var(--border);
+  }
+  .bets-row:last-child{border-bottom:none}
+  .bets-row.head{
+    background:var(--surface-2);
+    color:var(--muted);font-weight:700;font-size:10px;letter-spacing:1px;text-transform:uppercase;
+  }
+  .bets-row .pill{
+    display:inline-block;padding:3px 8px;border-radius:999px;font-weight:700;font-size:10px;
+  }
+  .pill.red{background:rgba(230,57,70,0.18);color:var(--red)}
+  .pill.green{background:rgba(46,196,182,0.18);color:var(--green)}
+  .pill.violet{background:rgba(123,94,167,0.18);color:var(--violet)}
+  .pill.pending{background:rgba(201,168,76,0.18);color:var(--gold-soft)}
+  .pill.won{background:rgba(46,196,182,0.18);color:var(--green)}
+  .pill.lost{background:rgba(230,57,70,0.18);color:var(--red)}
+  .bets-empty{padding:14px;text-align:center;color:var(--muted);font-size:12px}
+
+  /* Footer */
+  .footer{
+    padding:14px 16px 24px;
+    text-align:center;
+    font-size:10px;color:var(--muted);
+    border-top:1px solid var(--border);
+    margin-top:8px;
+  }
+
+  /* ============ MODALS ============ */
+  .modal-backdrop{
+    position:fixed;inset:0;
+    background:rgba(0,0,0,.85);
+    backdrop-filter:blur(6px);
+    display:none;
+    align-items:flex-end;justify-content:center;
+    z-index:100;
+    padding:0;
+    animation:fadeIn .3s ease;
+  }
+  .modal-backdrop.open{display:flex}
+  @media(min-width:768px){
+    .modal-backdrop{align-items:center;padding:20px}
+  }
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  .modal{
+    background:var(--surface);
+    border:1px solid var(--border-strong);
+    border-radius:20px 20px 0 0;
+    width:100%;max-width:480px;
+    max-height:92vh;
+    overflow-y:auto;
+    animation:slideUp .4s cubic-bezier(.2,.9,.3,1);
+  }
+  @media(min-width:768px){
+    .modal{border-radius:20px}
+  }
+  @keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+  .modal-header{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:18px 20px 12px;
+    border-bottom:1px solid var(--border);
+  }
+  .modal-header h2{font-size:18px;color:var(--gold-soft)}
+  .modal-close{
+    width:32px;height:32px;border-radius:50%;
+    background:var(--surface-2);color:var(--text);
+    font-size:16px;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .modal-body{padding:16px 20px 24px}
+
+  .disclaimer{
+    background:rgba(201,168,76,0.07);
+    border:1px solid var(--border);
+    border-radius:var(--radius-sm);
+    padding:10px 12px;
+    font-size:11px;color:var(--muted);
+    margin-bottom:14px;
+    line-height:1.5;
+  }
+
+  .pkg-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+  .pkg{
+    background:var(--surface-2);
+    border:1.5px solid var(--border);
+    border-radius:var(--radius-sm);
+    padding:14px 10px;
+    text-align:center;
+    transition:all .2s;
+    cursor:pointer;
+    position:relative;
+  }
+  .pkg:active{transform:scale(.97)}
+  .pkg.selected{
+    border-color:var(--gold);
+    background:linear-gradient(180deg,rgba(201,168,76,0.12),var(--surface-2));
+    box-shadow:0 0 16px rgba(201,168,76,0.25);
+  }
+  .pkg .tag{
+    position:absolute;top:-8px;right:8px;
+    font-size:9px;font-weight:700;letter-spacing:.5px;
+    background:var(--gold);color:#1a1208;
+    padding:2px 8px;border-radius:999px;
+  }
+  .pkg .amt{font-family:'Playfair Display';font-size:22px;font-weight:900;color:var(--gold-soft)}
+  .pkg .lbl{font-size:11px;color:var(--muted);margin-top:2px;font-weight:500}
+
+  .field-group{margin-bottom:14px}
+  .field-label{font-size:11px;color:var(--muted);font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;display:block}
+  .field{
+    width:100%;
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    border-radius:var(--radius-sm);
+    padding:12px;
+    font-size:14px;
+    transition:border-color .2s;
+  }
+  .field:focus{outline:none;border-color:var(--gold)}
+
+  .pay-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px}
+  .pay-tab{
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    border-radius:var(--radius-sm);
+    padding:10px 6px;
+    font-size:11px;font-weight:700;color:var(--muted);
+    transition:all .2s;
+  }
+  .pay-tab.active{
+    background:var(--surface-3);
+    border-color:var(--gold);
+    color:var(--gold-soft);
+  }
+  .pay-pane{display:none}
+  .pay-pane.active{display:block}
+
+  .card-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+  .primary-btn{
+    width:100%;
+    background:linear-gradient(180deg,var(--gold-soft),var(--gold-dark));
+    color:#1a1208;
+    font-weight:700;
+    padding:14px;
+    border-radius:var(--radius-sm);
+    font-size:14px;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    transition:all .2s;
+  }
+  .primary-btn:active{transform:translateY(1px)}
+  .primary-btn:disabled{opacity:.5;cursor:not-allowed}
+
+  .pending-list{margin-top:18px}
+  .pending-item{
+    display:flex;justify-content:space-between;align-items:center;
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    border-radius:var(--radius-sm);
+    padding:10px 12px;
+    margin-bottom:8px;
+    font-size:12px;
+  }
+  .pending-item .meta{color:var(--muted);font-size:10px;margin-top:2px}
+
+  .info-msg{
+    background:rgba(46,196,182,0.08);
+    border:1px solid rgba(46,196,182,0.2);
+    border-radius:var(--radius-sm);
+    padding:10px 12px;font-size:12px;color:var(--green);
+    margin-bottom:14px;
+    display:none;
+  }
+  .info-msg.show{display:block}
+
+  /* ============ TOAST ============ */
+  .toast-wrap{
+    position:fixed;top:20px;left:50%;transform:translateX(-50%);
+    z-index:200;display:flex;flex-direction:column;gap:8px;
+    pointer-events:none;width:90%;max-width:360px;
+  }
+  .toast{
+    background:var(--surface);
+    border:1px solid var(--border-strong);
+    border-radius:var(--radius-sm);
+    padding:12px 16px;
+    font-size:13px;font-weight:500;
+    box-shadow:var(--shadow);
+    animation:toastIn .3s ease, toastOut .3s ease 2.5s forwards;
+    text-align:center;
+  }
+  @keyframes toastIn{from{transform:translateY(-100%);opacity:0}to{transform:translateY(0);opacity:1}}
+  @keyframes toastOut{to{transform:translateY(-100%);opacity:0}}
+
+  /* No-bet placeholder */
+  .small-mute{font-size:11px;color:var(--muted)}
+</style>
+</head>
+<body>
+  <div class="app">
+    <!-- HEADER -->
+    <header class="header">
+      <div class="balance" id="balance">
+        <span class="coin">💰</span>
+        <span class="amt" id="balanceAmt">0</span>
+      </div>
+      <div class="logo">
+        COLOR PREDICT
+        <small>VIRTUAL CASINO</small>
+      </div>
+      <button class="withdraw-btn" id="withdrawBtn">Withdraw</button>
+      <div class="stakes-badge">⚡ HIGH STAKES ⚡</div>
+    </header>
+
+    <!-- MAIN -->
+    <main class="main">
+      <!-- Round Info -->
+      <div class="round-info">
+        <div class="round-num">Round <strong id="roundNum">#001</strong></div>
+        <div class="status-badge open" id="statusBadge">BETTING OPEN 🟢</div>
+      </div>
+
+      <!-- Countdown -->
+      <div class="countdown-wrap">
+        <div class="countdown" id="countdown">
+          <svg viewBox="0 0 100 100">
+            <circle class="track" cx="50" cy="50" r="44"></circle>
+            <circle class="progress" cx="50" cy="50" r="44"
+                    stroke-dasharray="276.46" stroke-dashoffset="0" id="progressCircle"></circle>
+          </svg>
+          <div class="text">
+            <div class="num" id="countdownNum">10</div>
+            <div class="lbl" id="countdownLbl">BET NOW</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Color buttons -->
+      <div class="colors">
+        <button class="color-btn" data-color="red" data-mult="2">
+          <span class="lbl">RED</span>
+          <span class="mult">2.0x</span>
+          <span class="pool" id="poolRed">₹0 in</span>
+        </button>
+        <button class="color-btn" data-color="violet" data-mult="4.5">
+          <span class="lbl">VIOLET</span>
+          <span class="mult">4.5x</span>
+          <span class="pool" id="poolViolet">₹0 in</span>
+        </button>
+        <button class="color-btn" data-color="green" data-mult="2">
+          <span class="lbl">GREEN</span>
+          <span class="mult">2.0x</span>
+          <span class="pool" id="poolGreen">₹0 in</span>
+        </button>
+      </div>
+
+      <!-- Chips -->
+      <div class="chips-wrap">
+        <span class="chips-label">Pick a chip</span>
+        <div class="chips" id="chips">
+          <button class="chip" data-amt="10">₹10</button>
+          <button class="chip" data-amt="50">₹50</button>
+          <button class="chip" data-amt="100">₹100</button>
+          <button class="chip" data-amt="500">₹500</button>
+          <button class="chip" data-amt="1000">₹1K</button>
+        </div>
+        <div class="bet-summary" id="betSummary">Select a color and chip to bet</div>
+      </div>
+
+      <!-- Place bet -->
+      <button class="place-btn" id="placeBtn" disabled>Place Bet</button>
+
+      <!-- Reveal -->
+      <div class="reveal" id="reveal">
+        <div class="placeholder" id="revealPlaceholder">🎲 Awaiting next round result…</div>
+        <canvas id="confetti"></canvas>
+      </div>
+
+      <!-- History -->
+      <div>
+        <div class="section-title">Last 20 Results</div>
+        <div class="history" id="history"></div>
+      </div>
+
+      <!-- My bets -->
+      <div>
+        <div class="section-title">My Bets — This Round</div>
+        <div class="bets-table" id="betsTable">
+          <div class="bets-row head">
+            <div>Color</div><div>Amount</div><div>Status</div>
+          </div>
+          <div class="bets-empty" id="betsEmpty">No bets placed yet this round.</div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      ⚠️ This is a virtual entertainment game. No real money is involved.
+    </footer>
+  </div>
+
+  <!-- ADD CREDITS MODAL -->
+  <div class="modal-backdrop" id="creditModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Add Credits (Virtual)</h2>
+        <button class="modal-close" id="creditClose" style="display:none">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="disclaimer">
+          ⚠️ These are <strong>virtual credits</strong> for entertainment only. No real money is involved at any point. The payment fields below are purely cosmetic — no charges occur.
+        </div>
+
+        <span class="field-label">Choose a Package</span>
+        <div class="pkg-grid" id="pkgGrid">
+          <button class="pkg" data-amt="100"><span class="amt">100</span><div class="lbl">Starter</div></button>
+          <button class="pkg" data-amt="500"><span class="tag">POPULAR</span><span class="amt">500</span><div class="lbl">Player</div></button>
+          <button class="pkg" data-amt="1000"><span class="amt">1,000</span><div class="lbl">Pro</div></button>
+          <button class="pkg" data-amt="5000"><span class="amt">5,000</span><div class="lbl">High Roller</div></button>
+        </div>
+
+        <span class="field-label">Payment Method</span>
+        <div class="pay-tabs">
+          <button class="pay-tab active" data-pane="upi">UPI</button>
+          <button class="pay-tab" data-pane="card">Card</button>
+          <button class="pay-tab" data-pane="bank">Net Banking</button>
+        </div>
+
+        <div class="pay-pane active" data-pane="upi">
+          <div class="field-group">
+            <label class="field-label">UPI ID</label>
+            <input class="field" type="text" placeholder="yourname@bank" />
+          </div>
+        </div>
+        <div class="pay-pane" data-pane="card">
+          <div class="field-group">
+            <label class="field-label">Card Number</label>
+            <input class="field" type="text" placeholder="1234 5678 9012 3456" maxlength="19" />
+          </div>
+          <div class="card-grid">
+            <div class="field-group">
+              <label class="field-label">Expiry</label>
+              <input class="field" type="text" placeholder="MM/YY" maxlength="5" />
+            </div>
+            <div class="field-group">
+              <label class="field-label">CVV</label>
+              <input class="field" type="text" placeholder="123" maxlength="4" />
+            </div>
+          </div>
+        </div>
+        <div class="pay-pane" data-pane="bank">
+          <div class="field-group">
+            <label class="field-label">Choose Bank</label>
+            <select class="field">
+              <option>State Bank of India</option>
+              <option>HDFC Bank</option>
+              <option>ICICI Bank</option>
+              <option>Axis Bank</option>
+              <option>Kotak Mahindra Bank</option>
+              <option>Punjab National Bank</option>
+            </select>
+          </div>
+        </div>
+
+        <button class="primary-btn" id="addCreditsBtn" disabled>Add Credits</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WITHDRAWAL MODAL -->
+  <div class="modal-backdrop" id="withdrawModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Withdraw Credits</h2>
+        <button class="modal-close" id="withdrawClose">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="disclaimer">
+          Withdrawals are virtual and added to a pending queue for entertainment realism. No real funds are transferred.
+        </div>
+
+        <div class="info-msg" id="withdrawInfo"></div>
+
+        <div class="field-group">
+          <label class="field-label">Amount (min 100 Credits)</label>
+          <input class="field" type="number" id="withdrawAmt" placeholder="100" min="100" />
+        </div>
+
+        <span class="field-label">Method</span>
+        <div class="pay-tabs">
+          <button class="pay-tab active" data-wpane="upi">UPI</button>
+          <button class="pay-tab" data-wpane="bank">Bank Account</button>
+        </div>
+        <div class="pay-pane active" data-wpane="upi">
+          <div class="field-group">
+            <label class="field-label">UPI ID</label>
+            <input class="field" id="withdrawUpi" type="text" placeholder="yourname@bank" />
+          </div>
+        </div>
+        <div class="pay-pane" data-wpane="bank">
+          <div class="field-group">
+            <label class="field-label">Account Number</label>
+            <input class="field" id="withdrawAcct" type="text" placeholder="1234567890" />
+          </div>
+        </div>
+
+        <button class="primary-btn" id="submitWithdrawBtn">Request Withdrawal</button>
+
+        <div class="pending-list">
+          <div class="section-title" style="margin-top:18px">Pending Withdrawals</div>
+          <div id="pendingList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOASTS -->
+  <div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+/* ============================================================
+   COLOR PREDICT — Single-File Virtual Casino Game
+   ============================================================ */
+(() => {
+  'use strict';
+
+  // ---------- Storage helpers ----------
+  const KEYS = {
+    balance: 'cp_balance',
+    round: 'cp_round',
+    history: 'cp_history',
+    bets: 'cp_bets',
+    withdrawals: 'cp_withdrawals',
+    hardmode: 'cp_hardmode',
+    totalAdded: 'cp_total_added',
+    initialized: 'cp_init'
+  };
+  const load = (k, d) => {
+    try {
+      const v = localStorage.getItem(k);
+      if (v === null) return d;
+      return JSON.parse(v);
+    } catch { return d; }
+  };
+  const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+  // ---------- State ----------
+  const state = {
+    balance: 0,
+    round: 1,
+    history: [],
+    bets: [],
+    withdrawals: [],
+    hardmode: false,
+    totalAdded: 0,
+    // Volatile (per-session)
+    phase: 'betting',          // 'betting' | 'reveal'
+    phaseStart: 0,
+    phaseDuration: 10000,
+    selectedColor: null,
+    selectedChip: null,
+    currentRoundBets: [],
+    paused: false,
+    // UI
+    botPools: { red: 0, green: 0, violet: 0 },
+    paymentMethod: 'upi',
+    selectedPkg: null,
+    withdrawMethod: 'upi'
+  };
+
+  function initState() {
+    const isInit = load(KEYS.initialized, false);
+    if (!isInit) {
+      state.balance = 50;
+      state.round = 1;
+      state.history = [];
+      state.bets = [];
+      state.withdrawals = [];
+      state.hardmode = false;
+      state.totalAdded = 50; // counted as the free starter
+      save(KEYS.initialized, true);
+      persistAll();
+    } else {
+      state.balance = load(KEYS.balance, 50);
+      state.round = load(KEYS.round, 1);
+      state.history = load(KEYS.history, []);
+      state.bets = load(KEYS.bets, []);
+      state.withdrawals = load(KEYS.withdrawals, []);
+      state.hardmode = load(KEYS.hardmode, false);
+      state.totalAdded = load(KEYS.totalAdded, 50);
+    }
+  }
+  function persistAll() {
+    save(KEYS.balance, state.balance);
+    save(KEYS.round, state.round);
+    save(KEYS.history, state.history.slice(-50));
+    save(KEYS.bets, state.bets.slice(-200));
+    save(KEYS.withdrawals, state.withdrawals);
+    save(KEYS.hardmode, state.hardmode);
+    save(KEYS.totalAdded, state.totalAdded);
+  }
+
+  // ---------- DOM refs ----------
+  const $ = (id) => document.getElementById(id);
+  const els = {
+    balance: $('balance'),
+    balanceAmt: $('balanceAmt'),
+    withdrawBtn: $('withdrawBtn'),
+    roundNum: $('roundNum'),
+    statusBadge: $('statusBadge'),
+    countdown: $('countdown'),
+    countdownNum: $('countdownNum'),
+    countdownLbl: $('countdownLbl'),
+    progressCircle: $('progressCircle'),
+    poolRed: $('poolRed'),
+    poolGreen: $('poolGreen'),
+    poolViolet: $('poolViolet'),
+    chips: $('chips'),
+    betSummary: $('betSummary'),
+    placeBtn: $('placeBtn'),
+    reveal: $('reveal'),
+    revealPlaceholder: $('revealPlaceholder'),
+    confetti: $('confetti'),
+    history: $('history'),
+    betsTable: $('betsTable'),
+    creditModal: $('creditModal'),
+    creditClose: $('creditClose'),
+    pkgGrid: $('pkgGrid'),
+    addCreditsBtn: $('addCreditsBtn'),
+    withdrawModal: $('withdrawModal'),
+    withdrawClose: $('withdrawClose'),
+    withdrawAmt: $('withdrawAmt'),
+    withdrawUpi: $('withdrawUpi'),
+    withdrawAcct: $('withdrawAcct'),
+    withdrawInfo: $('withdrawInfo'),
+    submitWithdrawBtn: $('submitWithdrawBtn'),
+    pendingList: $('pendingList'),
+    toastWrap: $('toastWrap')
+  };
+  const colorBtns = document.querySelectorAll('.color-btn');
+  const chipBtns = document.querySelectorAll('.chip');
+
+  // ---------- Audio (Web Audio API) ----------
+  let audioCtx = null;
+  function getCtx() {
+    if (!audioCtx) {
+      try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+      catch { audioCtx = null; }
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(()=>{});
+    }
+    return audioCtx;
+  }
+  function tone(opts) {
+    const ctx = getCtx(); if (!ctx) return;
+    const { freq=440, dur=0.15, type='sine', vol=0.1, delay=0, slideTo } = opts;
+    try {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      const t0 = ctx.currentTime + delay;
+      osc.frequency.setValueAtTime(freq, t0);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+      gain.gain.setValueAtTime(0, t0);
+      gain.gain.linearRampToValueAtTime(vol, t0 + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.02);
+    } catch {}
+  }
+  function noise(dur=0.1, vol=0.06) {
+    const ctx = getCtx(); if (!ctx) return;
+    try {
+      const buf = ctx.createBuffer(1, ctx.sampleRate * dur, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i=0;i<d.length;i++) d[i] = (Math.random()*2-1) * (1 - i/d.length);
+      const src = ctx.createBufferSource(); src.buffer = buf;
+      const g = ctx.createGain(); g.gain.value = vol;
+      src.connect(g).connect(ctx.destination);
+      src.start();
+    } catch {}
+  }
+  const Sfx = {
+    tick:   () => tone({ freq: 880, dur: 0.04, type:'square', vol:0.05 }),
+    tickEnd:() => tone({ freq: 1320, dur: 0.07, type:'square', vol:0.08 }),
+    click:  () => tone({ freq: 1100, dur: 0.05, type:'square', vol:0.07 }),
+    bet:    () => { tone({ freq: 880, dur: 0.06, type:'sine', vol:0.1 });
+                    tone({ freq: 1320, dur: 0.09, type:'sine', vol:0.08, delay:0.06 });
+                    noise(0.04, 0.04); },
+    win:    () => {
+      const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51];
+      notes.forEach((f,i)=>tone({ freq:f, dur:0.18, type:'triangle', vol:0.12, delay:i*0.09 }));
+    },
+    lose:   () => {
+      tone({ freq: 200, dur: 0.45, type:'sawtooth', vol:0.12, slideTo:80 });
+      noise(0.2, 0.05);
+    },
+    revealStart: () => tone({ freq: 440, dur: 0.4, type:'sawtooth', vol:0.06, slideTo:880 }),
+  };
+
+  // ---------- UI helpers ----------
+  function fmt(n){ return Math.round(n).toLocaleString('en-IN'); }
+
+  function toast(msg) {
+    const t = document.createElement('div');
+    t.className = 'toast';
+    t.innerHTML = msg;
+    els.toastWrap.appendChild(t);
+    setTimeout(() => t.remove(), 3200);
+  }
+
+  // Animated balance counter
+  let balAnim = null;
+  function setBalance(newBal, opts={}) {
+    const old = state.balance;
+    state.balance = Math.max(0, Math.round(newBal));
+    save(KEYS.balance, state.balance);
+    if (balAnim) cancelAnimationFrame(balAnim);
+    const start = performance.now();
+    const dur = 600;
+    const from = parseFloat(els.balanceAmt.textContent.replace(/[^\d.-]/g,'')) || 0;
+    const to = state.balance;
+    function step(t) {
+      const p = Math.min(1, (t - start) / dur);
+      const eased = 1 - Math.pow(1 - p, 3);
+      const v = from + (to - from) * eased;
+      els.balanceAmt.textContent = fmt(v);
+      if (p < 1) balAnim = requestAnimationFrame(step);
+    }
+    balAnim = requestAnimationFrame(step);
+    els.balance.classList.add('bump');
+    setTimeout(()=>els.balance.classList.remove('bump'), 250);
+  }
+
+  function applyHardModeUI() {
+    document.body.classList.toggle('hardmode', !!state.hardmode);
+  }
+
+  function renderHistory() {
+    const last = state.history.slice(-20);
+    if (last.length === 0) {
+      els.history.innerHTML = '<div class="history-empty">No rounds yet — be the first.</div>';
+      return;
+    }
+    els.history.innerHTML = last.map(h => {
+      const ch = h.color === 'red' ? 'R' : h.color === 'green' ? 'G' : 'V';
+      return `<div class="dot ${h.color}" title="Round #${String(h.round).padStart(3,'0')}">${ch}</div>`;
+    }).join('');
+    els.history.scrollLeft = els.history.scrollWidth;
+  }
+
+  function renderBetsTable() {
+    const rows = state.currentRoundBets.map(b => {
+      const colorPill = `<span class="pill ${b.color}">${b.color.toUpperCase()}</span>`;
+      let status;
+      if (b.result === 'pending') status = '<span class="pill pending">Pending ⏳</span>';
+      else if (b.result === 'won') status = `<span class="pill won">Won ✅ +₹${fmt(b.payout)}</span>`;
+      else status = '<span class="pill lost">Lost ❌</span>';
+      return `<div class="bets-row">
+                <div>${colorPill}</div>
+                <div>₹${fmt(b.amount)}</div>
+                <div>${status}</div>
+              </div>`;
+    }).join('');
+    const head = `<div class="bets-row head"><div>Color</div><div>Amount</div><div>Status</div></div>`;
+    if (state.currentRoundBets.length === 0) {
+      els.betsTable.innerHTML = head + `<div class="bets-empty">No bets placed yet this round.</div>`;
+    } else {
+      els.betsTable.innerHTML = head + rows;
+    }
+  }
+
+  function renderPools() {
+    const pools = { red: state.botPools.red, green: state.botPools.green, violet: state.botPools.violet };
+    state.currentRoundBets.forEach(b => { pools[b.color] += b.amount; });
+    els.poolRed.textContent = `₹${fmt(pools.red)} in`;
+    els.poolGreen.textContent = `₹${fmt(pools.green)} in`;
+    els.poolViolet.textContent = `₹${fmt(pools.violet)} in`;
+  }
+
+  function renderRoundNum() {
+    els.roundNum.textContent = '#' + String(state.round).padStart(3,'0');
+  }
+
+  function renderBetSummary() {
+    if (state.selectedColor && state.selectedChip) {
+      els.betSummary.innerHTML = `Bet: <strong>₹${fmt(state.selectedChip)}</strong> on <strong style="color:var(--${state.selectedColor})">${state.selectedColor.toUpperCase()}</strong>`;
+    } else if (state.selectedColor) {
+      els.betSummary.innerHTML = `Selected: <strong style="color:var(--${state.selectedColor})">${state.selectedColor.toUpperCase()}</strong> — pick a chip`;
+    } else if (state.selectedChip) {
+      els.betSummary.innerHTML = `Chip: <strong>₹${fmt(state.selectedChip)}</strong> — pick a color`;
+    } else {
+      els.betSummary.textContent = 'Select a color and chip to bet';
+    }
+    updatePlaceBtn();
+  }
+
+  function updatePlaceBtn() {
+    const can = state.phase === 'betting'
+                && state.selectedColor
+                && state.selectedChip
+                && state.selectedChip <= state.balance
+                && !state.paused;
+    els.placeBtn.disabled = !can;
+    if (state.selectedChip > state.balance) {
+      els.placeBtn.textContent = 'Insufficient Credits';
+    } else if (state.phase !== 'betting') {
+      els.placeBtn.textContent = 'Betting Closed';
+    } else {
+      els.placeBtn.textContent = 'Place Bet';
+    }
+  }
+
+  function setColorBtnsEnabled(enabled) {
+    colorBtns.forEach(b => { b.disabled = !enabled; });
+  }
+
+  function setStatus(open) {
+    if (open) {
+      els.statusBadge.textContent = 'BETTING OPEN 🟢';
+      els.statusBadge.className = 'status-badge open';
+    } else {
+      els.statusBadge.textContent = 'RESULT 🔴';
+      els.statusBadge.className = 'status-badge closed';
+    }
+  }
+
+  // ---------- Countdown rendering ----------
+  const CIRC = 2 * Math.PI * 44; // ~276.46
+  function renderCountdown(remainMs, totalMs) {
+    const sec = Math.max(0, Math.ceil(remainMs / 1000));
+    els.countdownNum.textContent = sec;
+    els.countdownLbl.textContent = state.phase === 'betting' ? 'BET NOW' : 'REVEAL';
+    const frac = Math.max(0, Math.min(1, remainMs / totalMs));
+    els.progressCircle.setAttribute('stroke-dashoffset', String(CIRC * (1 - frac)));
+    els.countdown.classList.remove('amber','danger');
+    if (state.phase === 'betting') {
+      if (sec <= 3) els.countdown.classList.add('danger');
+      else if (sec <= 5) els.countdown.classList.add('amber');
+    } else {
+      if (sec <= 2) els.countdown.classList.add('danger');
+      else els.countdown.classList.add('amber');
+    }
+  }
+
+  // ---------- RNG ----------
+  function pickResultColor() {
+    // Normal: R 45 / G 45 / V 10
+    // Hard:   slight bias against user's bet colors; ~12% override force-loss
+    const inHard = !!state.hardmode && state.balance > 0;
+    const userColors = new Set(state.currentRoundBets.map(b => b.color));
+    if (inHard && userColors.size > 0 && Math.random() < 0.12) {
+      const others = ['red','green','violet'].filter(c => !userColors.has(c));
+      if (others.length > 0) {
+        // Weighted among "others" with small violet weight retained
+        const w = others.map(c => c === 'violet' ? 0.12 : 0.44);
+        const sum = w.reduce((a,b)=>a+b,0);
+        let r = Math.random() * sum;
+        for (let i=0;i<others.length;i++){ r -= w[i]; if (r <= 0) return others[i]; }
+        return others[others.length-1];
+      }
+    }
+    // Base distribution (slightly tighter in hard mode but still ~symmetric)
+    const violetW = inHard ? 0.08 : 0.10;
+    const halfW = (1 - violetW) / 2;
+    const r = Math.random();
+    if (r < halfW) return 'red';
+    if (r < halfW * 2) return 'green';
+    return 'violet';
+  }
+
+  // ---------- Bot pools (cosmetic) ----------
+  function generateBotPools() {
+    const base = 200 + Math.floor(Math.random() * 1500);
+    state.botPools = {
+      red:    Math.round(base * (0.6 + Math.random()*0.6)),
+      green:  Math.round(base * (0.6 + Math.random()*0.6)),
+      violet: Math.round(base * (0.15 + Math.random()*0.3)),
+    };
+  }
+
+  // ---------- Game phases ----------
+  let phaseAnim = null, lastTickSec = -1;
+  function startBetting() {
+    state.phase = 'betting';
+    state.phaseStart = performance.now();
+    state.phaseDuration = 10000;
+    state.currentRoundBets = [];
+    state.selectedColor = null;
+    state.selectedChip = null;
+    colorBtns.forEach(b => b.classList.remove('selected'));
+    chipBtns.forEach(b => b.classList.remove('selected'));
+    setColorBtnsEnabled(true);
+    setStatus(true);
+    renderRoundNum();
+    generateBotPools();
+    renderPools();
+    renderBetsTable();
+    renderBetSummary();
+    // Reset reveal area
+    els.reveal.className = 'reveal';
+    els.reveal.innerHTML = `<div class="placeholder">🎲 Place your bets — round #${String(state.round).padStart(3,'0')}</div><canvas id="confetti"></canvas>`;
+    els.confetti = document.getElementById('confetti');
+    lastTickSec = -1;
+    runPhaseLoop();
+  }
+
+  function startReveal() {
+    state.phase = 'reveal';
+    state.phaseStart = performance.now();
+    state.phaseDuration = 5000;
+    setColorBtnsEnabled(false);
+    setStatus(false);
+    state.selectedColor = null;
+    state.selectedChip = null;
+    colorBtns.forEach(b => b.classList.remove('selected'));
+    chipBtns.forEach(b => b.classList.remove('selected'));
+    renderBetSummary();
+
+    // Determine result NOW (so we can mark bets), but reveal animation runs
+    const result = pickResultColor();
+    state._pendingResult = result;
+
+    // Show spinning wheel
+    els.reveal.className = 'reveal';
+    els.reveal.innerHTML = `
+      <div class="spin-wheel"></div>
+      <div class="result-text" style="margin-top:14px;color:var(--gold-soft)">Drawing…</div>
+      <canvas id="confetti"></canvas>
+    `;
+    els.confetti = document.getElementById('confetti');
+    Sfx.revealStart();
+    lastTickSec = -1;
+    runPhaseLoop();
+  }
+
+  function finalizeRound() {
+    const result = state._pendingResult;
+    const colorEmoji = result === 'red' ? '🔴' : result === 'green' ? '🟢' : '🟣';
+    // Mark bets
+    let totalBet = 0, totalWin = 0;
+    state.currentRoundBets.forEach(b => {
+      totalBet += b.amount;
+      if (b.color === result) {
+        const mult = b.color === 'violet' ? 4.5 : 2.0;
+        b.payout = Math.round(b.amount * mult);
+        b.result = 'won';
+        totalWin += b.payout;
+      } else {
+        b.payout = 0;
+        b.result = 'lost';
+      }
+      // sync to global bets array
+      const gi = state.bets.findIndex(x => x.id === b.id);
+      if (gi >= 0) state.bets[gi] = { ...b };
+    });
+
+    // Adjust balance for winnings (bets were already deducted on placement)
+    if (totalWin > 0) setBalance(state.balance + totalWin);
+
+    // History
+    state.history.push({ round: state.round, color: result, timestamp: Date.now() });
+    if (state.history.length > 50) state.history = state.history.slice(-50);
+
+    // Hardmode: if balance hits 0 — flag it
+    if (state.balance <= 0) {
+      state.hardmode = true; // will activate when they next add credits
+    }
+
+    persistAll();
+    renderHistory();
+    renderBetsTable();
+    renderRoundNum();
+
+    // Result reveal UI
+    const hadBets = state.currentRoundBets.length > 0;
+    const won = totalWin > 0;
+    const net = totalWin - totalBet;
+    els.reveal.innerHTML = `
+      <div class="result-text">${colorEmoji} ${result.toUpperCase()} WINS!</div>
+      ${hadBets
+        ? `<div class="result-sub ${won?'win':'lose'}">${won ? `You won ₹${fmt(totalWin)}` : `You lost ₹${fmt(totalBet)}`}</div>`
+        : `<div class="result-sub">No bets this round</div>`}
+      <canvas id="confetti"></canvas>
+    `;
+    els.confetti = document.getElementById('confetti');
+
+    if (hadBets) {
+      if (won) {
+        els.reveal.classList.add('flash-win');
+        const fa = document.createElement('div');
+        fa.className = 'floating-amt win';
+        fa.style.left = '50%';
+        fa.style.bottom = '20px';
+        fa.textContent = `+₹${fmt(totalWin)}`;
+        els.reveal.appendChild(fa);
+        Sfx.win();
+        fireConfetti();
+      } else {
+        els.reveal.classList.add('flash-lose');
+        const fa = document.createElement('div');
+        fa.className = 'floating-amt lose';
+        fa.style.left = '50%';
+        fa.style.bottom = '20px';
+        fa.textContent = `-₹${fmt(totalBet)}`;
+        els.reveal.appendChild(fa);
+        Sfx.lose();
+      }
+    }
+
+    // Advance round number for next round
+    state.round += 1;
+    save(KEYS.round, state.round);
+  }
+
+  function runPhaseLoop() {
+    if (phaseAnim) cancelAnimationFrame(phaseAnim);
+    function frame() {
+      if (state.paused) { phaseAnim = requestAnimationFrame(frame); return; }
+      const elapsed = performance.now() - state.phaseStart;
+      const remain = state.phaseDuration - elapsed;
+      renderCountdown(remain, state.phaseDuration);
+
+      const sec = Math.ceil(Math.max(0, remain) / 1000);
+      if (state.phase === 'betting' && sec !== lastTickSec && remain > 0) {
+        if (sec <= 3) Sfx.tickEnd(); else Sfx.tick();
+        lastTickSec = sec;
+      }
+
+      if (remain <= 0) {
+        if (state.phase === 'betting') {
+          // Lock bets, start reveal
+          startReveal();
+          return;
+        } else {
+          // End reveal: finalize, then start next round
+          finalizeRound();
+          // Brief pause before next betting cycle
+          setTimeout(() => {
+            if (state.balance <= 0) {
+              showCreditModal(true);
+              state.paused = true;
+              // Hold; next round resumes after credits added
+              waitForCreditsThen(() => startBetting());
+            } else {
+              startBetting();
+            }
+          }, 1200);
+          return;
+        }
+      }
+      phaseAnim = requestAnimationFrame(frame);
+    }
+    phaseAnim = requestAnimationFrame(frame);
+  }
+
+  // ---------- Confetti ----------
+  function fireConfetti() {
+    const canvas = els.confetti; if (!canvas) return;
+    const rect = els.reveal.getBoundingClientRect();
+    canvas.width = rect.width; canvas.height = rect.height;
+    canvas.style.display = 'block';
+    const ctx = canvas.getContext('2d');
+    const colors = ['#c9a84c','#e6c870','#f0ead6','#e63946','#2ec4b6','#7b5ea7'];
+    const N = 90;
+    const particles = [];
+    for (let i=0;i<N;i++){
+      particles.push({
+        x: canvas.width/2,
+        y: canvas.height*0.7,
+        vx: (Math.random()-0.5) * 12,
+        vy: (Math.random()*-1 - 0.4) * 10,
+        size: Math.random()*6 + 4,
+        color: colors[Math.floor(Math.random()*colors.length)],
+        rot: Math.random()*Math.PI*2,
+        vr: (Math.random()-0.5) * 0.4,
+        life: 1,
+      });
+    }
+    let raf;
+    function tick(){
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      let alive = false;
+      for (const p of particles){
+        if (p.life <= 0) continue;
+        alive = true;
+        p.x += p.vx; p.y += p.vy;
+        p.vy += 0.45; p.vx *= 0.99;
+        p.rot += p.vr; p.life -= 0.012;
+        ctx.save();
+        ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size/2, -p.size/2, p.size, p.size*0.6);
+        ctx.restore();
+      }
+      if (alive) raf = requestAnimationFrame(tick);
+      else { canvas.style.display = 'none'; cancelAnimationFrame(raf); }
+    }
+    raf = requestAnimationFrame(tick);
+  }
+
+  // ---------- Place bet ----------
+  function placeBet() {
+    if (state.phase !== 'betting') { toast('Betting closed for this round.'); return; }
+    if (!state.selectedColor || !state.selectedChip) return;
+    if (state.selectedChip > state.balance) { toast('Insufficient credits.'); return; }
+    const bet = {
+      id: 'b' + Date.now() + Math.floor(Math.random()*1000),
+      round: state.round,
+      color: state.selectedColor,
+      amount: state.selectedChip,
+      result: 'pending',
+      payout: 0,
+      timestamp: Date.now()
+    };
+    state.bets.push(bet);
+    state.currentRoundBets.push(bet);
+    setBalance(state.balance - bet.amount);
+    persistAll();
+    Sfx.bet();
+    toast(`✅ ₹${fmt(bet.amount)} placed on ${bet.color.toUpperCase()}`);
+    // Don't reset selections — let user place more
+    renderBetsTable();
+    renderPools();
+    updatePlaceBtn();
+  }
+
+  // ---------- Modal control ----------
+  let creditsResolveCb = null;
+  function showCreditModal(forced=false) {
+    state.paused = true;
+    els.creditModal.classList.add('open');
+    els.creditClose.style.display = forced ? 'none' : 'flex';
+    state.selectedPkg = null;
+    document.querySelectorAll('.pkg').forEach(p => p.classList.remove('selected'));
+    els.addCreditsBtn.disabled = true;
+  }
+  function hideCreditModal() {
+    els.creditModal.classList.remove('open');
+    state.paused = false;
+  }
+  function waitForCreditsThen(cb){ creditsResolveCb = cb; }
+
+  function showWithdrawModal() {
+    els.withdrawModal.classList.add('open');
+    renderPendingWithdrawals();
+    els.withdrawInfo.classList.remove('show');
+    els.withdrawAmt.value = '';
+  }
+  function hideWithdrawModal() {
+    els.withdrawModal.classList.remove('open');
+  }
+
+  function renderPendingWithdrawals() {
+    if (!state.withdrawals.length) {
+      els.pendingList.innerHTML = '<div class="small-mute">No withdrawal requests yet.</div>';
+      return;
+    }
+    els.pendingList.innerHTML = state.withdrawals.slice().reverse().map(w => {
+      const d = new Date(w.timestamp);
+      const when = d.toLocaleString();
+      const meth = w.method === 'upi' ? `UPI: ${w.detail}` : `A/c: ${w.detail.slice(-4).padStart(w.detail.length, '•')}`;
+      return `<div class="pending-item">
+                <div>
+                  <div><strong>₹${fmt(w.amount)}</strong></div>
+                  <div class="meta">${meth} · ${when}</div>
+                </div>
+                <span class="pill pending">Pending ⏳</span>
+              </div>`;
+    }).join('');
+  }
+
+  // ---------- Add credits action ----------
+  function addCredits(amount) {
+    setBalance(state.balance + amount);
+    state.totalAdded = (state.totalAdded || 0) + amount;
+    save(KEYS.totalAdded, state.totalAdded);
+    // Hard mode activates on first top-up after going broke
+    if (state.hardmode) applyHardModeUI();
+    persistAll();
+    toast(`✅ ${amount.toLocaleString('en-IN')} Credits Added!`);
+    hideCreditModal();
+    if (creditsResolveCb) { const cb = creditsResolveCb; creditsResolveCb = null; cb(); }
+  }
+
+  // ---------- Event wiring ----------
+  function wire() {
+    // Color buttons
+    colorBtns.forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        if (state.phase !== 'betting') return;
+        // Ripple
+        const r = btn.getBoundingClientRect();
+        const ripple = document.createElement('span');
+        ripple.className = 'ripple';
+        const sz = Math.max(r.width, r.height);
+        ripple.style.width = ripple.style.height = sz + 'px';
+        ripple.style.left = (e.clientX - r.left - sz/2) + 'px';
+        ripple.style.top = (e.clientY - r.top - sz/2) + 'px';
+        btn.appendChild(ripple);
+        setTimeout(()=>ripple.remove(), 600);
+
+        Sfx.click();
+        colorBtns.forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        state.selectedColor = btn.dataset.color;
+        renderBetSummary();
+      });
+    });
+
+    // Chips
+    chipBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (state.phase !== 'betting') return;
+        Sfx.click();
+        chipBtns.forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        state.selectedChip = parseInt(btn.dataset.amt, 10);
+        renderBetSummary();
+      });
+    });
+
+    els.placeBtn.addEventListener('click', () => { placeBet(); });
+
+    // Withdraw button
+    els.withdrawBtn.addEventListener('click', () => { Sfx.click(); showWithdrawModal(); });
+    els.withdrawClose.addEventListener('click', () => { hideWithdrawModal(); });
+
+    // Withdraw method tabs
+    document.querySelectorAll('[data-wpane]').forEach(t => {
+      t.addEventListener('click', () => {
+        const target = t.dataset.wpane;
+        if (t.classList.contains('pay-tab')) {
+          document.querySelectorAll('[data-wpane].pay-tab').forEach(x => x.classList.remove('active'));
+          t.classList.add('active');
+          document.querySelectorAll('.pay-pane[data-wpane]').forEach(p => p.classList.remove('active'));
+          document.querySelector('.pay-pane[data-wpane="'+target+'"]').classList.add('active');
+          state.withdrawMethod = target;
+        }
+      });
+    });
+
+    els.submitWithdrawBtn.addEventListener('click', () => {
+      const amt = parseInt(els.withdrawAmt.value, 10);
+      if (!amt || amt < 100) { toast('Minimum withdrawal is 100 credits'); return; }
+      if (amt > state.balance) { toast('Amount exceeds your balance'); return; }
+      let detail = '';
+      if (state.withdrawMethod === 'upi') {
+        detail = (els.withdrawUpi.value || '').trim();
+        if (!detail) { toast('Enter your UPI ID'); return; }
+      } else {
+        detail = (els.withdrawAcct.value || '').trim();
+        if (!detail || detail.length < 6) { toast('Enter a valid account number'); return; }
+      }
+      const req = { amount: amt, method: state.withdrawMethod, detail, status: 'pending', timestamp: Date.now() };
+      state.withdrawals.push(req);
+      setBalance(state.balance - amt);
+      persistAll();
+      renderPendingWithdrawals();
+      els.withdrawInfo.textContent = '⏳ Your withdrawal request is pending. Credits will be processed within 24 hours.';
+      els.withdrawInfo.classList.add('show');
+      els.withdrawAmt.value = '';
+      els.withdrawUpi.value = '';
+      els.withdrawAcct.value = '';
+      Sfx.bet();
+    });
+
+    // Credit modal
+    els.creditClose.addEventListener('click', () => { hideCreditModal(); });
+    document.querySelectorAll('.pkg').forEach(p => {
+      p.addEventListener('click', () => {
+        Sfx.click();
+        document.querySelectorAll('.pkg').forEach(x => x.classList.remove('selected'));
+        p.classList.add('selected');
+        state.selectedPkg = parseInt(p.dataset.amt, 10);
+        els.addCreditsBtn.disabled = false;
+        els.addCreditsBtn.textContent = `Add ${state.selectedPkg.toLocaleString('en-IN')} Credits`;
+      });
+    });
+
+    // Payment tabs (credit modal)
+    document.querySelectorAll('[data-pane]').forEach(t => {
+      t.addEventListener('click', () => {
+        const target = t.dataset.pane;
+        if (t.classList.contains('pay-tab')) {
+          document.querySelectorAll('[data-pane].pay-tab').forEach(x => x.classList.remove('active'));
+          t.classList.add('active');
+          document.querySelectorAll('.pay-pane[data-pane]').forEach(p => p.classList.remove('active'));
+          document.querySelector('.pay-pane[data-pane="'+target+'"]').classList.add('active');
+          state.paymentMethod = target;
+        }
+      });
+    });
+
+    els.addCreditsBtn.addEventListener('click', () => {
+      if (!state.selectedPkg) return;
+      Sfx.bet();
+      addCredits(state.selectedPkg);
+    });
+
+    // Click backdrop to close (only non-forced credit modal & withdraw)
+    els.creditModal.addEventListener('click', (e) => {
+      if (e.target === els.creditModal && els.creditClose.style.display !== 'none') hideCreditModal();
+    });
+    els.withdrawModal.addEventListener('click', (e) => {
+      if (e.target === els.withdrawModal) hideWithdrawModal();
+    });
+
+    // Resume audio on first interaction (autoplay policy)
+    const resumeAudio = () => { getCtx(); document.removeEventListener('pointerdown', resumeAudio); };
+    document.addEventListener('pointerdown', resumeAudio);
+
+    // Visibility — pause/resume timer cleanly
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        state._hiddenAt = performance.now();
+      } else if (state._hiddenAt) {
+        // Skip elapsed hidden time so countdown picks back up where it was
+        const skipped = performance.now() - state._hiddenAt;
+        state.phaseStart += skipped;
+        state._hiddenAt = 0;
+      }
+    });
+  }
+
+  // ---------- Boot ----------
+  function boot() {
+    initState();
+    setBalance(state.balance);
+    applyHardModeUI();
+    renderHistory();
+    renderRoundNum();
+    wire();
+
+    if (state.balance <= 0) {
+      showCreditModal(true);
+      waitForCreditsThen(() => startBetting());
+    } else {
+      startBetting();
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', boot);
+})();
+</script>
+</body>
+</html>
