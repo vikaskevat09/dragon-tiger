@@ -1,0 +1,1658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Bharat Runner 3D — Indian Endless Run</title>
+<meta name="theme-color" content="#0b1020" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- 3D Engine -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  /* ================= DESIGN TOKENS ================= */
+  :root{
+    --bg:#0b1020;
+    --bg-2:#121a33;
+    --surface:#17203b;
+    --surface-2:#1f2a4a;
+    --surface-3:#28365c;
+    --saffron:#ff8a1e;
+    --saffron-soft:#ffb15c;
+    --green:#1eb980;
+    --green-soft:#43e0a3;
+    --blue:#2f7bff;
+    --gold:#ffd34e;
+    --gold-dark:#c79a16;
+    --red:#ff5470;
+    --pink:#ff4fa3;
+    --violet:#9b6bff;
+    --text:#eef2ff;
+    --muted:#8b94b3;
+    --border:rgba(255,255,255,0.08);
+    --border-strong:rgba(255,211,78,0.35);
+    --shadow:0 12px 40px rgba(0,0,0,0.45);
+    --radius:18px;
+    --radius-sm:12px;
+    --safe-top:env(safe-area-inset-top,0px);
+    --safe-bottom:env(safe-area-inset-bottom,0px);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:'Poppins',system-ui,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    min-height:100vh;
+    overflow:hidden;
+    user-select:none;
+    -webkit-user-select:none;
+  }
+  h1,h2,h3,h4{font-family:'Baloo 2',system-ui,sans-serif;letter-spacing:.3px;line-height:1.1}
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+  input,select,textarea{font-family:inherit;color:var(--text);outline:none}
+  ::-webkit-scrollbar{width:6px;height:6px}
+  ::-webkit-scrollbar-thumb{background:var(--surface-3);border-radius:3px}
+
+  /* ================= APP SHELL ================= */
+  .app{
+    position:relative;
+    max-width:520px;
+    margin:0 auto;
+    height:100vh;
+    height:100dvh;
+    background:
+      radial-gradient(ellipse at top,rgba(255,138,30,0.10),transparent 55%),
+      radial-gradient(ellipse at bottom,rgba(47,123,255,0.10),transparent 55%),
+      linear-gradient(180deg,var(--bg-2) 0%,var(--bg) 100%);
+    box-shadow:0 0 80px rgba(0,0,0,.6);
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+  }
+
+  /* ================= SCREENS ================= */
+  .screen{
+    position:absolute;
+    inset:0;
+    display:none;
+    flex-direction:column;
+    opacity:0;
+    transition:opacity .28s ease;
+    overflow-y:auto;
+    overflow-x:hidden;
+    padding-bottom:calc(86px + var(--safe-bottom));
+  }
+  .screen.active{display:flex;opacity:1;animation:fadeUp .32s ease}
+  .screen.no-nav{padding-bottom:0}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+  .pad{padding:18px}
+  .section-title{font-size:18px;font-weight:700;margin:6px 0 12px;display:flex;align-items:center;gap:8px}
+  .muted{color:var(--muted)}
+
+  /* ================= TOP BAR ================= */
+  .topbar{
+    display:flex;align-items:center;gap:10px;
+    padding:calc(14px + var(--safe-top)) 16px 14px;
+    position:sticky;top:0;z-index:20;
+    background:linear-gradient(180deg,rgba(11,16,32,0.96),rgba(11,16,32,0.6));
+    backdrop-filter:blur(10px);
+  }
+  .topbar .back{
+    width:40px;height:40px;border-radius:12px;background:var(--surface-2);
+    display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;
+    border:1px solid var(--border);
+  }
+  .topbar h2{font-size:20px;flex:1}
+  .pill{
+    display:inline-flex;align-items:center;gap:6px;
+    background:var(--surface-2);border:1px solid var(--border);
+    padding:8px 12px;border-radius:999px;font-weight:600;font-size:14px;
+  }
+  .pill .ico{font-size:15px}
+  .pill.gold{border-color:var(--border-strong);background:linear-gradient(135deg,rgba(255,211,78,0.18),rgba(199,154,22,0.08))}
+
+  /* ================= BUTTONS ================= */
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    padding:14px 18px;border-radius:14px;font-weight:700;font-size:15px;
+    background:var(--surface-2);border:1px solid var(--border);transition:transform .12s ease,filter .12s ease;
+    width:100%;
+  }
+  .btn:active{transform:scale(.97)}
+  .btn-primary{background:linear-gradient(135deg,var(--saffron),#ff6a00);color:#1a1200;box-shadow:0 8px 24px rgba(255,138,30,.35)}
+  .btn-green{background:linear-gradient(135deg,var(--green-soft),var(--green));color:#04231a;box-shadow:0 8px 24px rgba(30,185,128,.3)}
+  .btn-blue{background:linear-gradient(135deg,#4f93ff,var(--blue));color:#fff;box-shadow:0 8px 24px rgba(47,123,255,.3)}
+  .btn-ghost{background:var(--surface);border:1px solid var(--border)}
+  .btn-lg{padding:18px;font-size:17px;border-radius:16px}
+  .btn:disabled{opacity:.5;filter:grayscale(.4)}
+
+  /* ================= CARDS ================= */
+  .card{
+    background:linear-gradient(160deg,var(--surface),var(--surface-2));
+    border:1px solid var(--border);border-radius:var(--radius);padding:16px;
+    box-shadow:var(--shadow);
+  }
+  .grid{display:grid;gap:12px}
+  .grid-2{grid-template-columns:1fr 1fr}
+  .grid-3{grid-template-columns:1fr 1fr 1fr}
+  .row{display:flex;align-items:center;gap:12px}
+  .between{justify-content:space-between}
+
+
+  /* ================= HOME / HERO ================= */
+  .hero{
+    margin:8px 0 4px;text-align:center;position:relative;padding:18px 0 6px;
+  }
+  .hero .logo{
+    font-family:'Baloo 2';font-weight:800;font-size:40px;line-height:1;
+    background:linear-gradient(135deg,#fff,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 4px 14px rgba(255,211,78,.25));
+  }
+  .hero .logo .tri{
+    background:linear-gradient(135deg,var(--saffron),#fff 50%,var(--green));-webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .hero .sub{color:var(--muted);font-size:13px;margin-top:6px;letter-spacing:2px;text-transform:uppercase}
+
+  .wallet-banner{
+    margin:14px 18px;padding:18px;border-radius:var(--radius);position:relative;overflow:hidden;
+    background:linear-gradient(135deg,#1c2a52,#16203c);border:1px solid var(--border-strong);
+  }
+  .wallet-banner::after{
+    content:"";position:absolute;right:-30px;top:-30px;width:140px;height:140px;border-radius:50%;
+    background:radial-gradient(circle,rgba(255,211,78,.25),transparent 70%);
+  }
+  .wallet-banner .label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px}
+  .wallet-banner .bal{font-size:34px;font-weight:800;font-family:'Baloo 2';display:flex;align-items:center;gap:8px;margin-top:4px}
+  .wallet-banner .chip-dot{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--gold),var(--gold-dark));border:2px dashed rgba(255,255,255,.5)}
+
+  /* ================= GAME / HUD ================= */
+  #screen-game{padding:0}
+  #game-canvas-wrap{position:absolute;inset:0;background:linear-gradient(180deg,#8fd3ff 0%,#cfe9ff 45%,#e9d8b5 100%)}
+  #game-canvas-wrap canvas{display:block;width:100%;height:100%}
+  .hud{position:absolute;inset:0;pointer-events:none;z-index:10}
+  .hud-top{
+    position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;
+    padding:calc(14px + var(--safe-top)) 16px 0;
+  }
+  .hud-chip{
+    pointer-events:auto;display:flex;align-items:center;gap:7px;background:rgba(11,16,32,.55);
+    border:1px solid var(--border);backdrop-filter:blur(8px);padding:9px 13px;border-radius:999px;font-weight:700;font-size:15px;
+  }
+  .hud-score{flex-direction:column;align-items:flex-end;gap:0;padding:9px 16px}
+  .hud-score .s{font-size:22px;font-family:'Baloo 2';line-height:1}
+  .hud-score .l{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+  .pause-btn{
+    pointer-events:auto;width:44px;height:44px;border-radius:50%;background:rgba(11,16,32,.55);
+    border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:18px;backdrop-filter:blur(8px);
+  }
+  .hud-hint{
+    position:absolute;bottom:24px;left:50%;transform:translateX(-50%);
+    color:#fff;font-size:13px;background:rgba(11,16,32,.5);padding:8px 16px;border-radius:999px;
+    border:1px solid var(--border);text-align:center;backdrop-filter:blur(6px);
+  }
+
+  /* overlay panels inside game (start/pause/gameover) */
+  .game-overlay{
+    position:absolute;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;
+    background:rgba(8,12,24,.72);backdrop-filter:blur(6px);padding:24px;text-align:center;
+  }
+  .game-overlay.show{display:flex;animation:fadeUp .3s ease}
+  .game-overlay h1{font-size:40px;margin-bottom:6px}
+  .game-overlay .big-stat{font-size:54px;font-family:'Baloo 2';font-weight:800;color:var(--gold);line-height:1}
+  .ov-card{width:100%;max-width:340px;margin-top:18px;display:flex;flex-direction:column;gap:12px}
+  .reward-row{display:flex;justify-content:space-between;background:var(--surface);padding:12px 16px;border-radius:12px;border:1px solid var(--border)}
+
+  /* ================= CHIPS ================= */
+  .chip-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .chip-card{
+    position:relative;border-radius:var(--radius);padding:16px;overflow:hidden;border:1px solid var(--border);
+    background:var(--surface-2);
+  }
+  .chip-3d{
+    width:54px;height:54px;border-radius:50%;margin-bottom:10px;position:relative;
+    border:3px dashed rgba(255,255,255,.6);box-shadow:0 6px 16px rgba(0,0,0,.4),inset 0 -6px 10px rgba(0,0,0,.25);
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:rgba(0,0,0,.55);
+  }
+  .chip-card .name{font-weight:700;font-size:15px}
+  .chip-card .qty{font-size:13px;color:var(--muted)}
+  .chip-card .val{position:absolute;right:14px;top:14px;font-size:12px;font-weight:700;color:var(--gold)}
+
+  /* ================= STORE PACKAGES ================= */
+  .pack{
+    display:flex;align-items:center;gap:14px;padding:14px;border-radius:var(--radius);
+    background:var(--surface-2);border:1px solid var(--border);position:relative;overflow:hidden;
+  }
+  .pack.best{border-color:var(--border-strong);background:linear-gradient(135deg,rgba(255,211,78,.12),var(--surface-2))}
+  .pack .tag{position:absolute;top:0;right:0;background:var(--saffron);color:#1a1200;font-size:10px;font-weight:800;padding:3px 10px;border-bottom-left-radius:10px;letter-spacing:.5px}
+  .pack .stack{width:50px;height:50px;flex-shrink:0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;border:3px dashed rgba(255,255,255,.5)}
+  .pack .info{flex:1}
+  .pack .info .amt{font-weight:800;font-size:18px;font-family:'Baloo 2'}
+  .pack .info .bonus{font-size:12px;color:var(--green-soft);font-weight:600}
+  .pack .price{font-weight:800;font-size:16px;background:var(--surface);padding:10px 14px;border-radius:12px;border:1px solid var(--border)}
+
+  /* ================= PAYMENT METHODS ================= */
+  .pay-method{
+    display:flex;align-items:center;gap:14px;padding:14px;border-radius:14px;
+    background:var(--surface-2);border:2px solid var(--border);margin-bottom:10px;transition:border-color .15s;
+  }
+  .pay-method.sel{border-color:var(--saffron);background:linear-gradient(135deg,rgba(255,138,30,.12),var(--surface-2))}
+  .pay-method .logo{width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;background:var(--surface);flex-shrink:0}
+  .pay-method .nm{flex:1}
+  .pay-method .nm b{display:block;font-size:15px}
+  .pay-method .nm span{font-size:12px;color:var(--muted)}
+  .pay-method .radio{width:22px;height:22px;border-radius:50%;border:2px solid var(--muted);flex-shrink:0;position:relative}
+  .pay-method.sel .radio{border-color:var(--saffron)}
+  .pay-method.sel .radio::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--saffron)}
+
+  /* ================= FORMS ================= */
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px;font-weight:600}
+  .field input,.field select,.field textarea{
+    width:100%;background:var(--surface);border:1px solid var(--border);border-radius:12px;
+    padding:14px;font-size:15px;transition:border-color .15s;
+  }
+  .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--saffron)}
+  .field textarea{resize:vertical;min-height:100px}
+
+  /* ================= TOGGLES ================= */
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--border)}
+  .toggle-row:last-child{border-bottom:none}
+  .toggle-row .t-label b{display:block;font-size:15px}
+  .toggle-row .t-label span{font-size:12px;color:var(--muted)}
+  .switch{width:50px;height:28px;border-radius:999px;background:var(--surface-3);position:relative;transition:background .2s;flex-shrink:0}
+  .switch.on{background:var(--green)}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}
+  .switch.on::after{transform:translateX(22px)}
+
+  .seg{display:flex;background:var(--surface);border-radius:12px;padding:4px;gap:4px;border:1px solid var(--border)}
+  .seg button{flex:1;padding:10px;border-radius:9px;font-weight:600;font-size:13px;color:var(--muted)}
+  .seg button.on{background:var(--surface-3);color:var(--text)}
+
+  /* ================= BOTTOM NAV ================= */
+  .bottom-nav{
+    position:absolute;bottom:0;left:0;right:0;z-index:40;
+    display:flex;justify-content:space-around;align-items:center;
+    background:rgba(13,19,38,.92);backdrop-filter:blur(14px);border-top:1px solid var(--border);
+    padding:8px 6px calc(8px + var(--safe-bottom));
+  }
+  .nav-item{display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--muted);font-size:10px;font-weight:600;padding:6px 10px;flex:1;transition:color .15s}
+  .nav-item .ni{font-size:20px;line-height:1}
+  .nav-item.active{color:var(--saffron)}
+  .nav-play{
+    width:60px;height:60px;border-radius:50%;margin-top:-26px;flex:none;
+    background:linear-gradient(135deg,var(--saffron),#ff6a00);color:#1a1200;
+    display:flex;align-items:center;justify-content:center;font-size:26px;
+    box-shadow:0 8px 24px rgba(255,138,30,.5);border:4px solid var(--bg);
+  }
+  .bottom-nav.hidden{display:none}
+
+  /* ================= TOAST ================= */
+  #toast-wrap{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);z-index:200;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:90%;max-width:420px}
+  .toast{background:var(--surface-3);border:1px solid var(--border-strong);padding:12px 18px;border-radius:12px;font-size:14px;font-weight:600;box-shadow:var(--shadow);animation:toastIn .3s ease;text-align:center}
+  @keyframes toastIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+
+  /* ================= MODAL ================= */
+  .modal-bg{position:fixed;inset:0;z-index:150;background:rgba(5,8,18,.7);backdrop-filter:blur(6px);display:none;align-items:flex-end;justify-content:center}
+  .modal-bg.show{display:flex;animation:fadeUp .25s ease}
+  .modal{background:linear-gradient(180deg,var(--surface),var(--bg-2));width:100%;max-width:520px;border-radius:24px 24px 0 0;border:1px solid var(--border);border-bottom:none;padding:22px;max-height:90vh;overflow-y:auto;animation:slideUp .3s ease}
+  @keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+  .modal .handle{width:40px;height:4px;border-radius:2px;background:var(--surface-3);margin:0 auto 16px}
+
+  .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .stat-box{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px;text-align:center}
+  .stat-box .v{font-size:24px;font-weight:800;font-family:'Baloo 2'}
+  .stat-box .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-top:2px}
+
+  .avatar{width:84px;height:84px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:40px;background:linear-gradient(135deg,var(--saffron),var(--violet));border:3px solid var(--border-strong)}
+  .list-item{display:flex;align-items:center;gap:14px;padding:15px 16px;background:var(--surface-2);border:1px solid var(--border);border-radius:14px;margin-bottom:10px}
+  .list-item .li-ic{width:40px;height:40px;border-radius:11px;background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+  .list-item .li-tx{flex:1}
+  .list-item .li-tx b{display:block;font-size:15px}
+  .list-item .li-tx span{font-size:12px;color:var(--muted)}
+  .list-item .chev{color:var(--muted);font-size:18px}
+
+  .loader{width:40px;height:40px;border:3px solid var(--surface-3);border-top-color:var(--saffron);border-radius:50%;animation:spin 1s linear infinite;margin:20px auto}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .center{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+  .badge{display:inline-block;font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--surface-3)}
+</style>
+</head>
+
+<body>
+<div class="app" id="app">
+
+  <!-- ============ HOME ============ -->
+  <section class="screen active" id="screen-home" data-nav="home">
+    <div class="hero">
+      <div class="logo">BHARAT <span class="tri">RUNNER</span></div>
+      <div class="sub">3D Indian Endless Run</div>
+    </div>
+
+    <div class="wallet-banner">
+      <div class="label">Total Chips Balance</div>
+      <div class="bal"><span class="chip-dot"></span><span id="home-balance">0</span></div>
+      <div class="row" style="margin-top:14px;gap:10px">
+        <button class="btn btn-primary" style="flex:1;padding:11px" onclick="go('store')">＋ Add Chips</button>
+        <button class="btn btn-ghost" style="flex:1;padding:11px" onclick="go('withdraw')">↗ Withdraw</button>
+      </div>
+    </div>
+
+    <div class="pad" style="padding-top:4px">
+      <button class="btn btn-primary btn-lg" onclick="startGame()" style="margin-bottom:14px">
+        🏃 PLAY NOW
+      </button>
+
+      <div class="grid grid-2" style="margin-bottom:14px">
+        <div class="card" style="padding:14px">
+          <div class="muted" style="font-size:12px">High Score</div>
+          <div style="font-size:26px;font-weight:800;font-family:'Baloo 2'" id="home-highscore">0</div>
+        </div>
+        <div class="card" style="padding:14px">
+          <div class="muted" style="font-size:12px">Total Runs</div>
+          <div style="font-size:26px;font-weight:800;font-family:'Baloo 2'" id="home-runs">0</div>
+        </div>
+      </div>
+
+      <div class="card" id="daily-card" style="margin-bottom:14px;display:flex;align-items:center;gap:14px">
+        <div style="font-size:34px">🎁</div>
+        <div style="flex:1">
+          <b>Daily Bonus</b>
+          <div class="muted" style="font-size:12px" id="daily-text">Claim your free chips!</div>
+        </div>
+        <button class="btn btn-green" style="width:auto;padding:11px 16px" id="daily-btn" onclick="claimDaily()">Claim</button>
+      </div>
+
+      <div class="section-title">🎮 How to Play</div>
+      <div class="card">
+        <div class="row" style="margin-bottom:10px"><span style="font-size:20px">⬅➡</span><span class="muted" style="font-size:13px">Swipe / Arrow keys to switch lanes</span></div>
+        <div class="row" style="margin-bottom:10px"><span style="font-size:20px">⬆</span><span class="muted" style="font-size:13px">Swipe up / Up arrow to jump</span></div>
+        <div class="row" style="margin-bottom:10px"><span style="font-size:20px">⬇</span><span class="muted" style="font-size:13px">Swipe down / Down arrow to roll</span></div>
+        <div class="row"><span style="font-size:20px">🪙</span><span class="muted" style="font-size:13px">Collect coins to earn chips & dodge auto-rickshaws, cows & trains!</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ GAME ============ -->
+  <section class="screen no-nav" id="screen-game">
+    <div id="game-canvas-wrap"></div>
+    <div class="hud">
+      <div class="hud-top">
+        <div style="display:flex;gap:8px">
+          <div class="hud-chip">🪙 <span id="hud-coins">0</span></div>
+          <div class="hud-chip">x<span id="hud-multi">1</span></div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:flex-start">
+          <div class="hud-chip hud-score"><span class="s" id="hud-score">0</span><span class="l">Distance</span></div>
+          <button class="pause-btn" onclick="pauseGame()">❚❚</button>
+        </div>
+      </div>
+      <div class="hud-hint" id="hud-hint">Swipe to move • Tap up to jump</div>
+    </div>
+
+    <!-- start overlay -->
+    <div class="game-overlay" id="ov-start">
+      <h1>🏃 Ready?</h1>
+      <p class="muted">Run through the streets of Bharat!</p>
+      <div class="ov-card">
+        <button class="btn btn-primary btn-lg" onclick="runStart()">START RUN</button>
+        <button class="btn btn-ghost" onclick="exitGame()">← Back</button>
+      </div>
+    </div>
+
+    <!-- pause overlay -->
+    <div class="game-overlay" id="ov-pause">
+      <h1>Paused</h1>
+      <div class="ov-card">
+        <button class="btn btn-primary btn-lg" onclick="resumeGame()">▶ Resume</button>
+        <button class="btn btn-ghost" onclick="restartRun()">⟳ Restart</button>
+        <button class="btn btn-ghost" onclick="exitGame()">⌂ Quit to Menu</button>
+      </div>
+    </div>
+
+    <!-- game over overlay -->
+    <div class="game-overlay" id="ov-over">
+      <h1>Run Over!</h1>
+      <div class="big-stat" id="over-score">0</div>
+      <p class="muted">metres covered</p>
+      <div class="ov-card">
+        <div class="reward-row"><span>🪙 Coins collected</span><b id="over-coins">0</b></div>
+        <div class="reward-row"><span>💰 Chips earned</span><b style="color:var(--gold)" id="over-chips">0</b></div>
+        <div class="reward-row" id="over-best-row"><span>🏆 Best</span><b id="over-best">0</b></div>
+        <button class="btn btn-primary btn-lg" onclick="restartRun()">⟳ Run Again</button>
+        <button class="btn btn-green" onclick="doubleReward()" id="double-btn">📺 Double Chips (watch ad)</button>
+        <button class="btn btn-ghost" onclick="exitGame()">⌂ Home</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ WALLET ============ -->
+  <section class="screen" id="screen-wallet" data-nav="wallet">
+    <div class="topbar"><h2>💼 My Wallet</h2><div class="pill gold"><span class="ico">🪙</span><span id="wallet-total">0</span></div></div>
+    <div class="pad" style="padding-top:0">
+      <div class="wallet-banner" style="margin:0 0 16px">
+        <div class="label">Total Chips Value</div>
+        <div class="bal"><span class="chip-dot"></span><span id="wallet-value">0</span></div>
+        <div class="row" style="margin-top:14px;gap:10px">
+          <button class="btn btn-primary" style="padding:11px" onclick="go('store')">＋ Buy Chips</button>
+          <button class="btn btn-ghost" style="padding:11px" onclick="go('withdraw')">↗ Withdraw</button>
+        </div>
+      </div>
+
+      <div class="section-title">🎰 Your Chips</div>
+      <div class="chip-grid" id="chip-grid"></div>
+
+      <div class="section-title" style="margin-top:20px">🧾 Recent Activity</div>
+      <div id="tx-list"></div>
+    </div>
+  </section>
+
+  <!-- ============ STORE (BUY CHIPS) ============ -->
+  <section class="screen" id="screen-store">
+    <div class="topbar"><button class="back" onclick="back()">←</button><h2>Buy Chips</h2><div class="pill gold"><span class="ico">🪙</span><span id="store-bal">0</span></div></div>
+    <div class="pad" style="padding-top:0">
+      <div class="card center" style="background:linear-gradient(135deg,#1c2a52,#16203c);margin-bottom:16px">
+        <div style="font-size:30px">💳</div>
+        <b style="margin-top:6px">Demo Store — No Real Money</b>
+        <span class="muted" style="font-size:12px;margin-top:4px">All payments are simulated for demo purposes only</span>
+      </div>
+      <div class="section-title">📦 Choose a Pack</div>
+      <div id="pack-list" class="grid"></div>
+    </div>
+  </section>
+
+  <!-- ============ CHECKOUT ============ -->
+  <section class="screen" id="screen-checkout">
+    <div class="topbar"><button class="back" onclick="back()">←</button><h2>Checkout</h2></div>
+    <div class="pad" style="padding-top:0">
+      <div class="card between row" style="margin-bottom:16px">
+        <div><div class="muted" style="font-size:12px">You're buying</div><div id="co-amount" style="font-size:22px;font-weight:800;font-family:'Baloo 2'">—</div></div>
+        <div style="text-align:right"><div class="muted" style="font-size:12px">Pay</div><div id="co-price" style="font-size:22px;font-weight:800;font-family:'Baloo 2';color:var(--gold)">—</div></div>
+      </div>
+      <div class="section-title">💳 Select Payment Method</div>
+      <div id="pay-methods"></div>
+      <div id="pay-detail" style="margin-top:8px"></div>
+      <button class="btn btn-primary btn-lg" id="pay-btn" style="margin-top:14px" onclick="processPayment()">Pay Now</button>
+      <p class="muted" style="font-size:11px;text-align:center;margin-top:10px">🔒 This is a demo. No real transaction will occur.</p>
+    </div>
+  </section>
+
+  <!-- ============ WITHDRAW ============ -->
+  <section class="screen" id="screen-withdraw">
+    <div class="topbar"><button class="back" onclick="back()">←</button><h2>Withdraw</h2></div>
+    <div class="pad" style="padding-top:0">
+      <div class="wallet-banner" style="margin:0 0 16px">
+        <div class="label">Available Balance</div>
+        <div class="bal"><span class="chip-dot"></span><span id="wd-balance">0</span></div>
+        <div class="muted" style="font-size:12px;margin-top:6px">Min withdrawal: 1,000 chips • Rate: 100 chips = ₹1</div>
+      </div>
+
+      <div class="section-title">💸 Withdrawal Amount</div>
+      <div class="field"><label>Enter chips to withdraw</label><input type="number" id="wd-amount" placeholder="e.g. 5000" inputmode="numeric" oninput="updateWdPreview()"/></div>
+      <div class="row" style="gap:8px;margin-bottom:14px">
+        <button class="btn btn-ghost" style="padding:9px" onclick="setWd(1000)">1K</button>
+        <button class="btn btn-ghost" style="padding:9px" onclick="setWd(5000)">5K</button>
+        <button class="btn btn-ghost" style="padding:9px" onclick="setWd(10000)">10K</button>
+        <button class="btn btn-ghost" style="padding:9px" onclick="setWdMax()">MAX</button>
+      </div>
+      <div class="card between row" style="margin-bottom:16px"><span class="muted">You'll receive</span><b id="wd-inr" style="font-size:20px;color:var(--green-soft)">₹0</b></div>
+
+      <div class="section-title">🏦 Withdraw To</div>
+      <div id="wd-methods"></div>
+      <div id="wd-detail" style="margin-top:8px"></div>
+
+      <button class="btn btn-green btn-lg" style="margin-top:14px" onclick="processWithdraw()">Request Withdrawal</button>
+      <p class="muted" style="font-size:11px;text-align:center;margin-top:10px">🔒 Demo only — no real funds are transferred.</p>
+    </div>
+  </section>
+
+  <!-- ============ PROFILE ============ -->
+  <section class="screen" id="screen-profile" data-nav="profile">
+    <div class="topbar"><h2>👤 Profile</h2><button class="pill" onclick="go('settings')">⚙ Settings</button></div>
+    <div class="pad" style="padding-top:0">
+      <div class="card center" style="margin-bottom:16px">
+        <div class="avatar" id="pf-avatar">🧑🏽</div>
+        <h3 style="margin-top:12px;font-size:22px" id="pf-name">Player</h3>
+        <span class="badge" id="pf-rank" style="margin-top:6px">🥉 Rookie Runner</span>
+        <button class="btn btn-ghost" style="width:auto;padding:8px 18px;margin-top:12px" onclick="openEditProfile()">✏ Edit Profile</button>
+      </div>
+
+      <div class="section-title">📊 Stats</div>
+      <div class="stat-grid" style="margin-bottom:16px">
+        <div class="stat-box"><div class="v" id="st-high">0</div><div class="k">High Score</div></div>
+        <div class="stat-box"><div class="v" id="st-runs">0</div><div class="k">Total Runs</div></div>
+        <div class="stat-box"><div class="v" id="st-coins">0</div><div class="k">Coins Collected</div></div>
+        <div class="stat-box"><div class="v" id="st-dist">0</div><div class="k">Total Distance</div></div>
+      </div>
+
+      <div class="section-title">🏆 Achievements</div>
+      <div id="ach-list"></div>
+
+      <div class="section-title" style="margin-top:16px">⚡ More</div>
+      <div class="list-item" onclick="go('settings')"><div class="li-ic">⚙</div><div class="li-tx"><b>Settings</b><span>Sound, graphics, controls</span></div><div class="chev">›</div></div>
+      <div class="list-item" onclick="go('feedback')"><div class="li-ic">💬</div><div class="li-tx"><b>Feedback</b><span>Tell us what you think</span></div><div class="chev">›</div></div>
+      <div class="list-item" onclick="go('contact')"><div class="li-ic">📞</div><div class="li-tx"><b>Contact Us</b><span>Get help & support</span></div><div class="chev">›</div></div>
+      <div class="list-item" onclick="resetAll()"><div class="li-ic">🗑</div><div class="li-tx"><b>Reset Progress</b><span>Clear all data</span></div><div class="chev">›</div></div>
+    </div>
+  </section>
+
+  <!-- ============ SETTINGS ============ -->
+  <section class="screen" id="screen-settings">
+    <div class="topbar"><button class="back" onclick="back()">←</button><h2>⚙ Settings</h2></div>
+    <div class="pad" style="padding-top:0">
+      <div class="section-title">🔊 Audio</div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="toggle-row"><div class="t-label"><b>Sound Effects</b><span>Coin & jump sounds</span></div><div class="switch on" data-setting="sfx" onclick="toggleSetting(this)"></div></div>
+        <div class="toggle-row"><div class="t-label"><b>Background Music</b><span>In-game music</span></div><div class="switch" data-setting="music" onclick="toggleSetting(this)"></div></div>
+        <div class="toggle-row"><div class="t-label"><b>Vibration</b><span>Haptic feedback</span></div><div class="switch on" data-setting="vibrate" onclick="toggleSetting(this)"></div></div>
+      </div>
+
+      <div class="section-title">🎨 Graphics Quality</div>
+      <div class="seg" id="seg-graphics" style="margin-bottom:16px">
+        <button data-q="low" onclick="setGraphics('low')">Low</button>
+        <button data-q="medium" class="on" onclick="setGraphics('medium')">Medium</button>
+        <button data-q="high" onclick="setGraphics('high')">High</button>
+      </div>
+
+      <div class="section-title">🕹 Controls</div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="toggle-row"><div class="t-label"><b>Swipe Controls</b><span>Touch gestures</span></div><div class="switch on" data-setting="swipe" onclick="toggleSetting(this)"></div></div>
+        <div class="toggle-row"><div class="t-label"><b>Tilt to steer</b><span>Use device motion (mobile)</span></div><div class="switch" data-setting="tilt" onclick="toggleSetting(this)"></div></div>
+      </div>
+
+      <div class="section-title">ℹ About</div>
+      <div class="card">
+        <div class="row between" style="margin-bottom:8px"><span class="muted">Version</span><b>1.0.0</b></div>
+        <div class="row between" style="margin-bottom:8px"><span class="muted">Engine</span><b>Three.js WebGL</b></div>
+        <div class="row between"><span class="muted">Build</span><b>Bharat Runner 3D</b></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FEEDBACK ============ -->
+  <section class="screen" id="screen-feedback">
+    <div class="topbar"><button class="back" onclick="back()">←</button><h2>💬 Feedback</h2></div>
+    <div class="pad" style="padding-top:0">
+      <div class="card center" style="margin-bottom:16px"><div style="font-size:30px">🌟</div><b style="margin-top:6px">We'd love your feedback!</b><span class="muted" style="font-size:12px;margin-top:4px">Help us make Bharat Runner better</span></div>
+      <div class="section-title">How would you rate us?</div>
+      <div class="row" style="justify-content:center;gap:8px;font-size:38px;margin-bottom:16px" id="star-row">
+        <span data-star="1">☆</span><span data-star="2">☆</span><span data-star="3">☆</span><span data-star="4">☆</span><span data-star="5">☆</span>
+      </div>
+      <div class="field"><label>Your Name</label><input id="fb-name" placeholder="Your name"/></div>
+      <div class="field"><label>Category</label><select id="fb-cat"><option>General</option><option>Bug Report</option><option>Feature Request</option><option>Gameplay</option><option>Payment / Chips</option></select></div>
+      <div class="field"><label>Your Message</label><textarea id="fb-msg" placeholder="Tell us what you think..."></textarea></div>
+      <button class="btn btn-primary btn-lg" onclick="submitFeedback()">Submit Feedback</button>
+    </div>
+  </section>
+
+  <!-- ============ CONTACT ============ -->
+  <section class="screen" id="screen-contact">
+    <div class="topbar"><button class="back" onclick="back()">←</button><h2>📞 Contact Us</h2></div>
+    <div class="pad" style="padding-top:0">
+      <div class="card center" style="margin-bottom:16px"><div style="font-size:30px">🤝</div><b style="margin-top:6px">We're here to help</b><span class="muted" style="font-size:12px;margin-top:4px">Reach out anytime — we usually reply within 24h</span></div>
+      <div class="list-item" onclick="toast('📧 support@bharatrunner.demo')"><div class="li-ic">📧</div><div class="li-tx"><b>Email</b><span>support@bharatrunner.demo</span></div><div class="chev">›</div></div>
+      <div class="list-item" onclick="toast('💬 Live chat coming soon!')"><div class="li-ic">💬</div><div class="li-tx"><b>Live Chat</b><span>Mon–Sat, 10am–7pm IST</span></div><div class="chev">›</div></div>
+      <div class="list-item" onclick="toast('📱 +91 90000 00000 (demo)')"><div class="li-ic">📱</div><div class="li-tx"><b>Phone</b><span>+91 90000 00000</span></div><div class="chev">›</div></div>
+      <div class="list-item" onclick="toast('🐦 @BharatRunner')"><div class="li-ic">🐦</div><div class="li-tx"><b>Social</b><span>@BharatRunner</span></div><div class="chev">›</div></div>
+
+      <div class="section-title" style="margin-top:16px">✉ Send a Message</div>
+      <div class="field"><label>Name</label><input id="ct-name" placeholder="Your name"/></div>
+      <div class="field"><label>Email</label><input id="ct-email" placeholder="you@example.com" type="email"/></div>
+      <div class="field"><label>Subject</label><input id="ct-subj" placeholder="How can we help?"/></div>
+      <div class="field"><label>Message</label><textarea id="ct-msg" placeholder="Describe your issue..."></textarea></div>
+      <button class="btn btn-blue btn-lg" onclick="submitContact()">Send Message</button>
+    </div>
+  </section>
+
+  <!-- ============ BOTTOM NAV ============ -->
+  <nav class="bottom-nav" id="bottom-nav">
+    <div class="nav-item active" data-nav="home" onclick="go('home')"><span class="ni">⌂</span>Home</div>
+    <div class="nav-item" data-nav="wallet" onclick="go('wallet')"><span class="ni">💼</span>Wallet</div>
+    <div class="nav-play" onclick="startGame()">🏃</div>
+    <div class="nav-item" data-nav="store" onclick="go('store')"><span class="ni">🛒</span>Store</div>
+    <div class="nav-item" data-nav="profile" onclick="go('profile')"><span class="ni">👤</span>Profile</div>
+  </nav>
+
+</div>
+
+<div id="toast-wrap"></div>
+<div class="modal-bg" id="modal-bg"><div class="modal" id="modal"></div></div>
+
+<script>
+/* ============================================================
+   BHARAT RUNNER 3D — App logic
+   ============================================================ */
+"use strict";
+
+/* ---------- Chip denominations (different colors/themes) ---------- */
+const CHIPS = [
+  { id:"royal",   name:"Royal Maharaja", value:2500, c1:"#b388ff", c2:"#6a2cff", txt:"₹25" },
+  { id:"emerald", name:"Emerald",        value:500,  c1:"#43e0a3", c2:"#0f8a5f", txt:"500" },
+  { id:"ruby",    name:"Ruby Red",       value:100,  c1:"#ff6b8b", c2:"#c01838", txt:"100" },
+  { id:"gold",    name:"Golden Lotus",   value:25,   c1:"#ffe07a", c2:"#c79a16", txt:"25" },
+  { id:"silver",  name:"Silver Peacock", value:5,    c1:"#e2e8f5", c2:"#9aa6c2", txt:"5" },
+  { id:"bronze",  name:"Bronze Diya",    value:1,    c1:"#ffb777", c2:"#b96a2a", txt:"1" },
+];
+
+/* ---------- Default state ---------- */
+const DEFAULT_STATE = {
+  balance: 250,
+  highScore: 0,
+  totalRuns: 0,
+  totalCoins: 0,
+  totalDistance: 0,
+  lastDaily: 0,
+  dailyStreak: 0,
+  profile: { name:"Runner", avatar:"🧑🏽" },
+  settings: { sfx:true, music:false, vibrate:true, swipe:true, tilt:false, graphics:"medium" },
+  tx: []
+};
+
+let state = load();
+
+function load(){
+  try{
+    const raw = localStorage.getItem("bharatRunner");
+    if(raw){ return Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), JSON.parse(raw)); }
+  }catch(e){}
+  return JSON.parse(JSON.stringify(DEFAULT_STATE));
+}
+function save(){ try{ localStorage.setItem("bharatRunner", JSON.stringify(state)); }catch(e){} }
+
+/* ---------- Utilities ---------- */
+function fmt(n){ return Math.round(n).toLocaleString("en-IN"); }
+function $(id){ return document.getElementById(id); }
+function vibrate(ms){ if(state.settings.vibrate && navigator.vibrate){ try{navigator.vibrate(ms);}catch(e){} } }
+
+let toastTimer;
+function toast(msg, ms=2200){
+  const wrap = $("toast-wrap");
+  const t = document.createElement("div");
+  t.className = "toast"; t.textContent = msg;
+  wrap.appendChild(t);
+  setTimeout(()=>{ t.style.transition="opacity .3s,transform .3s"; t.style.opacity="0"; t.style.transform="translateY(10px)"; setTimeout(()=>t.remove(),300); }, ms);
+}
+
+function openModal(html){ $("modal").innerHTML = '<div class="handle"></div>'+html; $("modal-bg").classList.add("show"); }
+function closeModal(){ $("modal-bg").classList.remove("show"); }
+$("modal-bg").addEventListener("click", e=>{ if(e.target.id==="modal-bg") closeModal(); });
+
+/* ---------- Chip breakdown (greedy) for display ---------- */
+function chipBreakdown(value){
+  let v = Math.round(value), out = {};
+  for(const c of CHIPS){ out[c.id] = Math.floor(v / c.value); v -= out[c.id]*c.value; }
+  return out;
+}
+
+/* ---------- Transactions ---------- */
+function addTx(icon, title, amount, sub){
+  state.tx.unshift({ icon, title, amount, sub, t: Date.now() });
+  state.tx = state.tx.slice(0, 30);
+}
+function timeAgo(t){
+  const s = Math.floor((Date.now()-t)/1000);
+  if(s<60) return "just now";
+  if(s<3600) return Math.floor(s/60)+"m ago";
+  if(s<86400) return Math.floor(s/3600)+"h ago";
+  return Math.floor(s/86400)+"d ago";
+}
+
+/* ============================================================
+   NAVIGATION
+   ============================================================ */
+let current = "home";
+let navStack = [];
+const NAV_TABS = ["home","wallet","store","profile"];
+
+function show(screen){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  const el = $("screen-"+screen);
+  if(el){ el.classList.add("active"); el.scrollTop = 0; }
+  // bottom nav highlight
+  document.querySelectorAll(".nav-item").forEach(n=>n.classList.toggle("active", n.dataset.nav===screen));
+  // hide nav on game screen
+  $("bottom-nav").classList.toggle("hidden", screen==="game");
+  current = screen;
+  refreshScreen(screen);
+}
+function go(screen){
+  if(screen!==current){ navStack.push(current); }
+  show(screen);
+}
+function back(){
+  const prev = navStack.pop() || "home";
+  show(prev);
+}
+
+function refreshScreen(screen){
+  if(screen==="home") renderHome();
+  if(screen==="wallet") renderWallet();
+  if(screen==="store"){ renderStore(); $("store-bal").textContent = fmt(state.balance); }
+  if(screen==="withdraw") renderWithdraw();
+  if(screen==="profile") renderProfile();
+  if(screen==="settings") renderSettings();
+}
+
+/* ============================================================
+   HOME
+   ============================================================ */
+function renderHome(){
+  $("home-balance").textContent = fmt(state.balance);
+  $("home-highscore").textContent = fmt(state.highScore);
+  $("home-runs").textContent = fmt(state.totalRuns);
+  // daily
+  const today = new Date().toDateString();
+  const claimed = new Date(state.lastDaily).toDateString() === today;
+  $("daily-btn").disabled = claimed;
+  $("daily-btn").textContent = claimed ? "Claimed ✓" : "Claim";
+  $("daily-text").textContent = claimed ? "Come back tomorrow for more!" : "Claim "+ (100 + state.dailyStreak*20) +" free chips!";
+}
+function claimDaily(){
+  const today = new Date().toDateString();
+  if(new Date(state.lastDaily).toDateString() === today){ toast("Already claimed today!"); return; }
+  // streak
+  const yest = new Date(Date.now()-86400000).toDateString();
+  state.dailyStreak = (new Date(state.lastDaily).toDateString()===yest) ? state.dailyStreak+1 : 0;
+  const reward = 100 + state.dailyStreak*20;
+  state.balance += reward; state.lastDaily = Date.now();
+  addTx("🎁","Daily Bonus","+"+reward, "Day streak: "+(state.dailyStreak+1));
+  save(); renderHome();
+  toast("🎁 +"+reward+" chips claimed!"); vibrate(40);
+}
+
+/* ============================================================
+   WALLET
+   ============================================================ */
+function renderWallet(){
+  $("wallet-total").textContent = fmt(state.balance);
+  $("wallet-value").textContent = fmt(state.balance);
+  const bd = chipBreakdown(state.balance);
+  const grid = $("chip-grid");
+  grid.innerHTML = CHIPS.map(c=>`
+    <div class="chip-card">
+      <div class="val">₹${(c.value/100).toFixed(c.value<100?2:0)}</div>
+      <div class="chip-3d" style="background:radial-gradient(circle at 35% 30%, ${c.c1}, ${c.c2})">${c.txt}</div>
+      <div class="name">${c.name}</div>
+      <div class="qty">×${fmt(bd[c.id])} • worth ${fmt(bd[c.id]*c.value)}</div>
+    </div>`).join("");
+  // tx
+  const tx = $("tx-list");
+  if(!state.tx.length){ tx.innerHTML = '<div class="card center muted" style="padding:24px">No activity yet. Play a run or buy chips!</div>'; return; }
+  tx.innerHTML = state.tx.map(t=>`
+    <div class="list-item">
+      <div class="li-ic">${t.icon}</div>
+      <div class="li-tx"><b>${t.title}</b><span>${t.sub||""} • ${timeAgo(t.t)}</span></div>
+      <b style="color:${String(t.amount).startsWith('-')?'var(--red)':'var(--green-soft)'}">${t.amount}</b>
+    </div>`).join("");
+}
+
+
+/* ============================================================
+   STORE (BUY CHIPS) — demo
+   ============================================================ */
+const PACKS = [
+  { id:"p1", chips:500,    bonus:0,    price:49,   icon:"🪙", tag:"" },
+  { id:"p2", chips:1200,   bonus:100,  price:99,   icon:"💰", tag:"" },
+  { id:"p3", chips:2800,   bonus:400,  price:199,  icon:"💎", tag:"POPULAR" },
+  { id:"p4", chips:6000,   bonus:1200, price:399,  icon:"👑", tag:"BEST VALUE" },
+  { id:"p5", chips:16000,  bonus:4000, price:999,  icon:"🏆", tag:"" },
+  { id:"p6", chips:35000,  bonus:10000,price:1999, icon:"🎰", tag:"MEGA" },
+];
+let selectedPack = null;
+
+function renderStore(){
+  $("pack-list").innerHTML = PACKS.map(p=>{
+    const total = p.chips + p.bonus;
+    return `<div class="pack ${p.tag?'best':''}" onclick="openCheckout('${p.id}')">
+      ${p.tag?`<div class="tag">${p.tag}</div>`:""}
+      <div class="stack" style="background:radial-gradient(circle at 35% 30%,#ffe07a,#c79a16)">${p.icon}</div>
+      <div class="info">
+        <div class="amt">${fmt(total)} chips</div>
+        ${p.bonus?`<div class="bonus">${fmt(p.chips)} + ${fmt(p.bonus)} bonus</div>`:'<div class="muted" style="font-size:12px">Starter pack</div>'}
+      </div>
+      <div class="price">₹${p.price}</div>
+    </div>`;
+  }).join("");
+}
+
+const PAY_METHODS = [
+  { id:"upi",    name:"UPI",            sub:"GPay, PhonePe, Paytm",   icon:"📲" },
+  { id:"card",   name:"Credit / Debit Card", sub:"Visa, Mastercard, RuPay", icon:"💳" },
+  { id:"netbank",name:"Net Banking",    sub:"All major banks",        icon:"🏦" },
+  { id:"wallet", name:"Wallets",        sub:"Paytm, Amazon Pay",      icon:"👛" },
+  { id:"emi",    name:"EMI / Pay Later", sub:"No-cost EMI options",   icon:"🗓" },
+];
+let selectedPay = null;
+
+function openCheckout(packId){
+  selectedPack = PACKS.find(p=>p.id===packId);
+  selectedPay = null;
+  go("checkout");
+  const total = selectedPack.chips + selectedPack.bonus;
+  $("co-amount").textContent = fmt(total)+" 🪙";
+  $("co-price").textContent = "₹"+selectedPack.price;
+  $("pay-methods").innerHTML = PAY_METHODS.map(m=>`
+    <div class="pay-method" data-pay="${m.id}" onclick="selectPay('${m.id}')">
+      <div class="logo">${m.icon}</div>
+      <div class="nm"><b>${m.name}</b><span>${m.sub}</span></div>
+      <div class="radio"></div>
+    </div>`).join("");
+  $("pay-detail").innerHTML = "";
+  $("pay-btn").textContent = "Pay ₹"+selectedPack.price;
+}
+
+function selectPay(id){
+  selectedPay = id;
+  document.querySelectorAll(".pay-method").forEach(m=>m.classList.toggle("sel", m.dataset.pay===id));
+  // show contextual fields (demo, non-functional)
+  const d = $("pay-detail");
+  if(id==="upi") d.innerHTML = `<div class="field" style="margin-top:10px"><label>Enter UPI ID</label><input placeholder="yourname@upi" value="demo@okbank"/></div>`;
+  else if(id==="card") d.innerHTML = `<div class="field" style="margin-top:10px"><label>Card Number</label><input placeholder="4111 1111 1111 1111" value="4111 1111 1111 1111" inputmode="numeric"/></div><div class="row" style="gap:10px"><div class="field" style="flex:1"><label>Expiry</label><input placeholder="MM/YY" value="12/28"/></div><div class="field" style="flex:1"><label>CVV</label><input placeholder="123" value="123" inputmode="numeric"/></div></div>`;
+  else if(id==="netbank") d.innerHTML = `<div class="field" style="margin-top:10px"><label>Select Bank</label><select><option>State Bank of India</option><option>HDFC Bank</option><option>ICICI Bank</option><option>Axis Bank</option><option>Punjab National Bank</option><option>Kotak Mahindra</option></select></div>`;
+  else if(id==="wallet") d.innerHTML = `<div class="field" style="margin-top:10px"><label>Select Wallet</label><select><option>Paytm Wallet</option><option>Amazon Pay</option><option>Mobikwik</option><option>Freecharge</option></select></div>`;
+  else if(id==="emi") d.innerHTML = `<div class="field" style="margin-top:10px"><label>EMI Plan</label><select><option>3 months — No cost EMI</option><option>6 months</option><option>9 months</option></select></div>`;
+  vibrate(15);
+}
+
+function processPayment(){
+  if(!selectedPay){ toast("Please select a payment method"); return; }
+  const total = selectedPack.chips + selectedPack.bonus;
+  const method = PAY_METHODS.find(m=>m.id===selectedPay);
+  // simulated payment flow
+  openModal(`<div class="center">
+    <div class="loader"></div>
+    <b style="font-size:17px">Processing Payment…</b>
+    <span class="muted" style="font-size:13px;margin-top:6px">Paying ₹${selectedPack.price} via ${method.name}</span>
+    <span class="muted" style="font-size:11px;margin-top:10px">🔒 Secured demo transaction</span>
+  </div>`);
+  setTimeout(()=>{
+    state.balance += total;
+    addTx("🛒","Bought Chips","+"+fmt(total), method.name+" • ₹"+selectedPack.price);
+    save();
+    openModal(`<div class="center">
+      <div style="font-size:54px">✅</div>
+      <h2 style="margin-top:8px">Payment Successful!</h2>
+      <div class="big-stat" style="color:var(--gold);font-size:40px;margin-top:8px">+${fmt(total)} 🪙</div>
+      <span class="muted" style="font-size:13px;margin-top:6px">added to your wallet</span>
+      <div class="reward-row" style="width:100%;margin-top:16px"><span>Paid via</span><b>${method.name}</b></div>
+      <div class="reward-row" style="width:100%;margin-top:8px"><span>Amount</span><b>₹${selectedPack.price} (demo)</b></div>
+      <button class="btn btn-primary btn-lg" style="margin-top:16px" onclick="closeModal();go('wallet')">View Wallet</button>
+      <button class="btn btn-ghost" style="margin-top:10px" onclick="closeModal();back()">Buy More</button>
+    </div>`);
+    vibrate([30,40,30]);
+  }, 1800);
+}
+
+/* ============================================================
+   WITHDRAW — demo
+   ============================================================ */
+const WD_METHODS = [
+  { id:"upi",  name:"UPI Transfer",  sub:"Instant to any UPI ID",  icon:"📲" },
+  { id:"bank", name:"Bank Account",  sub:"NEFT / IMPS",            icon:"🏦" },
+  { id:"wallet",name:"Wallet",       sub:"Paytm / Amazon Pay",     icon:"👛" },
+];
+let selectedWd = null;
+const WD_RATE = 100; // chips per ₹1
+const WD_MIN = 1000;
+
+function renderWithdraw(){
+  $("wd-balance").textContent = fmt(state.balance);
+  $("wd-amount").value = "";
+  selectedWd = null;
+  $("wd-methods").innerHTML = WD_METHODS.map(m=>`
+    <div class="pay-method" data-wd="${m.id}" onclick="selectWd('${m.id}')">
+      <div class="logo">${m.icon}</div><div class="nm"><b>${m.name}</b><span>${m.sub}</span></div><div class="radio"></div>
+    </div>`).join("");
+  $("wd-detail").innerHTML = "";
+  updateWdPreview();
+}
+function selectWd(id){
+  selectedWd = id;
+  document.querySelectorAll(".pay-method[data-wd]").forEach(m=>m.classList.toggle("sel", m.dataset.wd===id));
+  const d = $("wd-detail");
+  if(id==="upi") d.innerHTML = `<div class="field" style="margin-top:10px"><label>UPI ID</label><input placeholder="yourname@upi"/></div>`;
+  else if(id==="bank") d.innerHTML = `<div class="field" style="margin-top:10px"><label>Account Number</label><input placeholder="XXXXXXXXXXXX" inputmode="numeric"/></div><div class="field"><label>IFSC Code</label><input placeholder="SBIN0000123"/></div><div class="field"><label>Account Holder</label><input placeholder="Full name"/></div>`;
+  else if(id==="wallet") d.innerHTML = `<div class="field" style="margin-top:10px"><label>Wallet</label><select><option>Paytm</option><option>Amazon Pay</option><option>Mobikwik</option></select></div><div class="field"><label>Mobile Number</label><input placeholder="+91" inputmode="numeric"/></div>`;
+  vibrate(15);
+}
+function setWd(v){ $("wd-amount").value = v; updateWdPreview(); }
+function setWdMax(){ $("wd-amount").value = state.balance; updateWdPreview(); }
+function updateWdPreview(){
+  const amt = parseInt($("wd-amount").value)||0;
+  $("wd-inr").textContent = "₹"+ (amt/WD_RATE).toFixed(2);
+}
+function processWithdraw(){
+  const amt = parseInt($("wd-amount").value)||0;
+  if(amt < WD_MIN){ toast("Minimum withdrawal is "+fmt(WD_MIN)+" chips"); return; }
+  if(amt > state.balance){ toast("Not enough chips!"); return; }
+  if(!selectedWd){ toast("Select a withdrawal method"); return; }
+  const method = WD_METHODS.find(m=>m.id===selectedWd);
+  const inr = (amt/WD_RATE).toFixed(2);
+  openModal(`<div class="center"><div class="loader"></div><b style="font-size:17px">Processing Withdrawal…</b><span class="muted" style="font-size:13px;margin-top:6px">₹${inr} via ${method.name}</span></div>`);
+  setTimeout(()=>{
+    state.balance -= amt;
+    addTx("↗","Withdrawal","-"+fmt(amt), method.name+" • ₹"+inr);
+    save();
+    openModal(`<div class="center">
+      <div style="font-size:54px">🎉</div>
+      <h2 style="margin-top:8px">Withdrawal Requested!</h2>
+      <span class="muted" style="font-size:13px;margin-top:6px">₹${inr} will reach you shortly (demo)</span>
+      <div class="reward-row" style="width:100%;margin-top:16px"><span>Method</span><b>${method.name}</b></div>
+      <div class="reward-row" style="width:100%;margin-top:8px"><span>Chips deducted</span><b>${fmt(amt)}</b></div>
+      <div class="reward-row" style="width:100%;margin-top:8px"><span>Reference</span><b>#BR${Date.now().toString().slice(-7)}</b></div>
+      <button class="btn btn-green btn-lg" style="margin-top:16px" onclick="closeModal();go('wallet')">Done</button>
+    </div>`);
+    vibrate([30,40,30]);
+  }, 1800);
+}
+
+/* ============================================================
+   PROFILE / SETTINGS / FEEDBACK / CONTACT
+   ============================================================ */
+const RANKS = [
+  { min:0,     name:"🥉 Rookie Runner" },
+  { min:500,   name:"🥈 Street Sprinter" },
+  { min:2000,  name:"🥇 City Dasher" },
+  { min:5000,  name:"🏅 Bharat Champion" },
+  { min:12000, name:"👑 Legend of India" },
+];
+const ACHIEVEMENTS = [
+  { id:"first",  icon:"🏃", name:"First Steps",    desc:"Complete your first run",    test:s=>s.totalRuns>=1 },
+  { id:"coins",  icon:"🪙", name:"Coin Hoarder",    desc:"Collect 500 coins total",    test:s=>s.totalCoins>=500 },
+  { id:"dist",   icon:"📏", name:"Marathoner",      desc:"Run 5,000m total",           test:s=>s.totalDistance>=5000 },
+  { id:"score",  icon:"🔥", name:"On Fire",         desc:"Score 1,000m in one run",    test:s=>s.highScore>=1000 },
+  { id:"rich",   icon:"💎", name:"Chip Tycoon",     desc:"Hold 10,000 chips",          test:s=>s.balance>=10000 },
+  { id:"loyal",  icon:"📅", name:"Loyal Player",    desc:"3-day daily streak",         test:s=>s.dailyStreak>=2 },
+];
+function rankFor(score){ let r=RANKS[0]; for(const x of RANKS){ if(score>=x.min) r=x; } return r.name; }
+
+function renderProfile(){
+  $("pf-avatar").textContent = state.profile.avatar;
+  $("pf-name").textContent = state.profile.name;
+  $("pf-rank").textContent = rankFor(state.highScore);
+  $("st-high").textContent = fmt(state.highScore);
+  $("st-runs").textContent = fmt(state.totalRuns);
+  $("st-coins").textContent = fmt(state.totalCoins);
+  $("st-dist").textContent = fmt(state.totalDistance)+"m";
+  $("ach-list").innerHTML = ACHIEVEMENTS.map(a=>{
+    const got = a.test(state);
+    return `<div class="list-item" style="opacity:${got?1:.5}">
+      <div class="li-ic">${a.icon}</div>
+      <div class="li-tx"><b>${a.name} ${got?"✓":""}</b><span>${a.desc}</span></div>
+      <span class="badge" style="background:${got?'var(--green)':'var(--surface-3)'}">${got?'Unlocked':'Locked'}</span>
+    </div>`;
+  }).join("");
+}
+const AVATARS = ["🧑🏽","👨🏽","👩🏽","🧔🏽","👳🏽","👸🏽","🤴🏽","🧑🏽‍🦱","👮🏽","🦸🏽","🧙🏽","🥷"];
+function openEditProfile(){
+  openModal(`<h2 style="margin-bottom:14px">Edit Profile</h2>
+    <div class="field"><label>Display Name</label><input id="ep-name" value="${state.profile.name}" maxlength="16"/></div>
+    <label class="muted" style="font-size:13px;font-weight:600;display:block;margin-bottom:8px">Choose Avatar</label>
+    <div class="grid" style="grid-template-columns:repeat(6,1fr);margin-bottom:16px" id="ep-avatars">
+      ${AVATARS.map(a=>`<button class="btn btn-ghost" style="padding:10px;font-size:24px;${a===state.profile.avatar?'border-color:var(--saffron)':''}" onclick="pickAvatar('${a}',this)">${a}</button>`).join("")}
+    </div>
+    <button class="btn btn-primary btn-lg" onclick="saveProfile()">Save</button>`);
+}
+let pendingAvatar = null;
+function pickAvatar(a, el){ pendingAvatar=a; document.querySelectorAll("#ep-avatars button").forEach(b=>b.style.borderColor="var(--border)"); el.style.borderColor="var(--saffron)"; }
+function saveProfile(){
+  const nm = $("ep-name").value.trim();
+  if(nm) state.profile.name = nm;
+  if(pendingAvatar) state.profile.avatar = pendingAvatar;
+  pendingAvatar=null; save(); closeModal(); renderProfile(); toast("Profile updated ✓");
+}
+
+function renderSettings(){
+  document.querySelectorAll("[data-setting]").forEach(sw=>{
+    sw.classList.toggle("on", !!state.settings[sw.dataset.setting]);
+  });
+  document.querySelectorAll("#seg-graphics button").forEach(b=>b.classList.toggle("on", b.dataset.q===state.settings.graphics));
+}
+function toggleSetting(el){
+  const key = el.dataset.setting;
+  state.settings[key] = !state.settings[key];
+  el.classList.toggle("on", state.settings[key]);
+  save(); vibrate(15);
+  if(key==="music") toast(state.settings.music?"🎵 Music on":"🔇 Music off");
+}
+function setGraphics(q){
+  state.settings.graphics = q; save();
+  document.querySelectorAll("#seg-graphics button").forEach(b=>b.classList.toggle("on", b.dataset.q===q));
+  toast("Graphics: "+q);
+}
+
+/* feedback stars */
+let fbRating = 0;
+$("star-row").addEventListener("click", e=>{
+  const s = e.target.dataset.star; if(!s) return;
+  fbRating = parseInt(s);
+  [...$("star-row").children].forEach((st,i)=>st.textContent = i<fbRating?"★":"☆");
+  [...$("star-row").children].forEach((st,i)=>st.style.color = i<fbRating?"var(--gold)":"var(--muted)");
+});
+function submitFeedback(){
+  const msg = $("fb-msg").value.trim();
+  if(!fbRating){ toast("Please give a star rating"); return; }
+  if(!msg){ toast("Please write your feedback"); return; }
+  openModal(`<div class="center"><div style="font-size:54px">🙏</div><h2 style="margin-top:8px">Thank You!</h2><span class="muted" style="font-size:13px;margin-top:6px;text-align:center">Your ${fbRating}-star feedback has been recorded (demo). We appreciate you!</span><button class="btn btn-primary btn-lg" style="margin-top:16px" onclick="closeModal();back()">Done</button></div>`);
+  $("fb-msg").value=""; $("fb-name").value=""; fbRating=0;
+  [...$("star-row").children].forEach(st=>{st.textContent="☆";st.style.color="var(--muted)";});
+}
+function submitContact(){
+  const msg = $("ct-msg").value.trim();
+  if(!$("ct-name").value.trim() || !msg){ toast("Please fill name and message"); return; }
+  openModal(`<div class="center"><div style="font-size:54px">📨</div><h2 style="margin-top:8px">Message Sent!</h2><span class="muted" style="font-size:13px;margin-top:6px;text-align:center">We've received your message (demo) and will reply within 24 hours.</span><button class="btn btn-blue btn-lg" style="margin-top:16px" onclick="closeModal();back()">Done</button></div>`);
+  $("ct-name").value="";$("ct-email").value="";$("ct-subj").value="";$("ct-msg").value="";
+}
+
+function resetAll(){
+  openModal(`<div class="center"><div style="font-size:48px">⚠️</div><h2 style="margin-top:8px">Reset Everything?</h2><span class="muted" style="font-size:13px;margin-top:6px;text-align:center">This will erase all chips, scores and progress. This cannot be undone.</span>
+    <button class="btn" style="background:var(--red);color:#fff;margin-top:16px" onclick="confirmReset()">Yes, Reset All</button>
+    <button class="btn btn-ghost" style="margin-top:10px" onclick="closeModal()">Cancel</button></div>`);
+}
+function confirmReset(){
+  state = JSON.parse(JSON.stringify(DEFAULT_STATE)); save(); closeModal();
+  toast("Progress reset"); go("home");
+}
+
+
+/* ============================================================
+   3D GAME ENGINE (Three.js)
+   ============================================================ */
+let renderer, scene, camera, clock, engineReady=false;
+let player, parts={};
+let groundTiles=[], sideObjs=[], obstacles=[], coins=[];
+let running=false, paused=false;
+let speed, distance, coinsCollected, multiplier, multiTimer;
+let laneIndex, targetX, velY, posY, isJumping, isRolling, rollTimer, invuln;
+let animTime=0, distSinceRow=0, rowGap=15, trainCooldown=0, trainGuardRows=0, trainGuardLane=-1;
+let rafId=null, camShake=0;
+
+const LANE_X = [-2.4, 0, 2.4];
+const SEG_LEN = 22;
+const NUM_TILES = 9;
+const SPAWN_Z = -140;
+const DESPAWN_Z = 16;
+const ROAD_W = 8.4;
+
+/* ---------- simple sound ---------- */
+let audioCtx;
+function beep(freq, dur=0.08, type="sine", vol=0.05){
+  if(!state.settings.sfx) return;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+    o.type=type; o.frequency.value=freq; o.connect(g); g.connect(audioCtx.destination);
+    g.gain.setValueAtTime(vol, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime+dur);
+    o.start(); o.stop(audioCtx.currentTime+dur);
+  }catch(e){}
+}
+const sCoin =()=>beep(880,0.07,"square",0.04);
+const sJump =()=>beep(420,0.12,"sine",0.05);
+const sHit  =()=>{beep(150,0.3,"sawtooth",0.08);};
+
+/* ---------- material helper ---------- */
+function mat(color, opts={}){ return new THREE.MeshStandardMaterial(Object.assign({color, roughness:0.85, metalness:0.05}, opts)); }
+function box(w,h,d,color,o){ return new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat(color,o)); }
+function cyl(rt,rb,h,color,seg=12){ return new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg), mat(color)); }
+
+/* ---------- build the Indian runner character ---------- */
+function buildPlayer(){
+  const g = new THREE.Group();
+  // body / kurta (saffron)
+  const torso = box(0.9,1.0,0.5,0xff8a1e); torso.position.y=1.35; g.add(torso);
+  // lower kurta / pajama (white)
+  const hip = box(0.85,0.4,0.5,0xf0ead6); hip.position.y=0.85; g.add(hip);
+  // sash (green) across torso
+  const sash = box(0.95,0.18,0.52,0x1eb980); sash.position.set(0,1.45,0); sash.rotation.z=0.25; g.add(sash);
+  // head
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.32,16,16), mat(0x8d5524)); head.position.y=2.2; g.add(head);
+  // turban (orange) - two stacked
+  const tb1 = new THREE.Mesh(new THREE.TorusGeometry(0.28,0.12,10,18), mat(0xff6a00)); tb1.position.y=2.42; tb1.rotation.x=Math.PI/2; g.add(tb1);
+  const tb2 = new THREE.Mesh(new THREE.SphereGeometry(0.26,14,12), mat(0xff6a00)); tb2.position.y=2.55; g.add(tb2);
+  // arms
+  const armL = box(0.22,0.8,0.22,0xff8a1e); armL.position.set(-0.6,1.4,0); g.add(armL);
+  const armR = box(0.22,0.8,0.22,0xff8a1e); armR.position.set(0.6,1.4,0); g.add(armR);
+  // hands
+  const handL = new THREE.Mesh(new THREE.SphereGeometry(0.13,10,10),mat(0x8d5524)); handL.position.set(-0.6,0.98,0); g.add(handL);
+  const handR = new THREE.Mesh(new THREE.SphereGeometry(0.13,10,10),mat(0x8d5524)); handR.position.set(0.6,0.98,0); g.add(handR);
+  // legs
+  const legL = box(0.28,0.85,0.28,0xeef2ff); legL.position.set(-0.22,0.45,0); g.add(legL);
+  const legR = box(0.28,0.85,0.28,0xeef2ff); legR.position.set(0.22,0.45,0); g.add(legR);
+  // shoes
+  const shoeL = box(0.32,0.18,0.45,0x4a2c12); shoeL.position.set(-0.22,0.07,0.06); g.add(shoeL);
+  const shoeR = box(0.32,0.18,0.45,0x4a2c12); shoeR.position.set(0.22,0.07,0.06); g.add(shoeR);
+
+  g.traverse(o=>{ if(o.isMesh){o.castShadow=true;} });
+  parts = {torso,head,armL,armR,handL,handR,legL,legR,shoeL,shoeR,tb1,tb2,sash,hip};
+  return g;
+}
+
+/* ---------- ground tile (Indian street) ---------- */
+function buildTile(){
+  const t = new THREE.Group();
+  const road = box(ROAD_W, 0.4, SEG_LEN, 0x3a3f4b); road.position.y=-0.2; road.receiveShadow=true; t.add(road);
+  // lane markings
+  for(let i=0;i<2;i++){
+    const x = i===0?-1.2:1.2;
+    for(let z=-SEG_LEN/2+1; z<SEG_LEN/2; z+=3){
+      const m = box(0.12,0.02,1.2,0xffe07a); m.position.set(x,0.01,z); t.add(m);
+    }
+  }
+  // side dirt
+  const lside = box(6,0.4,SEG_LEN,0x6b5436); lside.position.set(-ROAD_W/2-3,-0.25,0); lside.receiveShadow=true; t.add(lside);
+  const rside = box(6,0.4,SEG_LEN,0x6b5436); rside.position.set(ROAD_W/2+3,-0.25,0); rside.receiveShadow=true; t.add(rside);
+  return t;
+}
+
+/* ---------- side scenery (colorful Indian buildings, temple, lamps, flags) ---------- */
+const BUILDING_COLORS=[0xff5470,0x2f7bff,0x1eb980,0xffd34e,0x9b6bff,0xff8a1e,0xff4fa3];
+function buildScenery(side){
+  const g = new THREE.Group();
+  const sx = side*(ROAD_W/2+4.5);
+  const r = Math.random();
+  if(r<0.18){
+    // temple (shikhara)
+    const base = box(3.2,2.4,3.2,0xf0d9a8); base.position.y=1.2; g.add(base);
+    const tier1 = box(2.4,1.4,2.4,0xe8c98c); tier1.position.y=3.1; g.add(tier1);
+    const tier2 = box(1.6,1.2,1.6,0xe0bd7a); tier2.position.y=4.4; g.add(tier2);
+    const top = new THREE.Mesh(new THREE.ConeGeometry(0.9,1.4,8), mat(0xffd34e)); top.position.y=5.7; g.add(top);
+    const kalash = new THREE.Mesh(new THREE.SphereGeometry(0.25,10,10),mat(0xffe07a)); kalash.position.y=6.6; g.add(kalash);
+  } else if(r<0.32){
+    // palm/banyan tree
+    const trunk = cyl(0.25,0.4,3.4,0x6b4226); trunk.position.y=1.7; g.add(trunk);
+    const leaves = new THREE.Mesh(new THREE.SphereGeometry(1.5,10,10),mat(0x1eb980)); leaves.position.y=3.8; leaves.scale.y=0.8; g.add(leaves);
+  } else {
+    // colorful multi-storey building
+    const h = 4+Math.random()*7;
+    const col = BUILDING_COLORS[(Math.random()*BUILDING_COLORS.length)|0];
+    const b = box(3.4, h, 3.4, col); b.position.y=h/2; g.add(b);
+    // windows
+    const winMat = mat(0x0b1020,{emissive:0x223,emissiveIntensity:0.4});
+    for(let wy=1; wy<h-0.6; wy+=1.6){
+      for(let wx=-1; wx<=1; wx+=1){
+        const w=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.8,0.1),winMat);
+        w.position.set(wx*1, wy, side*-1.75); g.add(w);
+      }
+    }
+    // rooftop water tank
+    const tank=cyl(0.4,0.4,0.8,0x2f7bff); tank.position.y=h+0.4; g.add(tank);
+  }
+  // street lamp near road
+  const pole = cyl(0.08,0.1,3,0x444a55); pole.position.set(-side*3.6,1.5,0); g.add(pole);
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.2,8,8), mat(0xffe07a,{emissive:0xffcc55,emissiveIntensity:0.7})); lamp.position.set(-side*3.6,3,0); g.add(lamp);
+  // string of flags (tricolor) occasionally
+  if(Math.random()<0.5){
+    for(let i=0;i<5;i++){
+      const fc=[0xff8a1e,0xffffff,0x1eb980][i%3];
+      const flag=box(0.3,0.4,0.02,fc); flag.position.set(-side*3.4+i*0.4, 2.6-i*0.05, 0); g.add(flag);
+    }
+  }
+  g.position.x = sx;
+  g.traverse(o=>{ if(o.isMesh) o.castShadow=true; });
+  return g;
+}
+
+/* ---------- obstacles (Indian themed) ---------- */
+function buildAutoRickshaw(){
+  const g=new THREE.Group();
+  const body=box(1.5,1.0,1.8,0xffd34e); body.position.y=0.7; g.add(body);
+  const top=box(1.5,0.7,1.4,0x1eb980); top.position.y=1.5; g.add(top);
+  const front=box(0.7,1.2,0.6,0x111); front.position.set(0,0.8,-1); g.add(front);
+  [[-0.7,0.3,0.7],[0.7,0.3,0.7],[0,0.3,-1.1]].forEach(p=>{ const w=cyl(0.32,0.32,0.2,0x111); w.rotation.z=Math.PI/2; w.position.set(...p); g.add(w); });
+  g.traverse(o=>{if(o.isMesh)o.castShadow=true;});
+  return {mesh:g, type:"full", len:2.0, h:2.2};
+}
+function buildCow(){
+  const g=new THREE.Group();
+  const body=box(1.0,0.9,2.0,0xf0ead6); body.position.y=1.0; g.add(body);
+  const head=box(0.6,0.6,0.7,0xf0ead6); head.position.set(0,1.1,1.1); g.add(head);
+  [[-0.35,0.35,0.7],[0.35,0.35,0.7],[-0.35,0.35,-0.7],[0.35,0.35,-0.7]].forEach(p=>{const l=box(0.18,0.7,0.18,0xddd6c0);l.position.set(...p);g.add(l);});
+  const hL=cyl(0.02,0.08,0.3,0x888); hL.position.set(-0.2,1.5,1.2); g.add(hL);
+  const hR=cyl(0.02,0.08,0.3,0x888); hR.position.set(0.2,1.5,1.2); g.add(hR);
+  g.traverse(o=>{if(o.isMesh)o.castShadow=true;});
+  return {mesh:g, type:"full", len:2.2, h:1.8};
+}
+function buildBarrier(){ // low — jump over (thela / cart)
+  const g=new THREE.Group();
+  const top=box(1.8,0.5,1.0,0xff5470); top.position.y=0.85; g.add(top);
+  const legs=box(1.8,0.7,0.1,0x6b4226); legs.position.set(0,0.35,0.4); g.add(legs);
+  const wheel1=cyl(0.3,0.3,0.15,0x222); wheel1.rotation.z=Math.PI/2; wheel1.position.set(-0.8,0.3,0); g.add(wheel1);
+  const wheel2=cyl(0.3,0.3,0.15,0x222); wheel2.rotation.z=Math.PI/2; wheel2.position.set(0.8,0.3,0); g.add(wheel2);
+  g.traverse(o=>{if(o.isMesh)o.castShadow=true;});
+  return {mesh:g, type:"low", len:1.2, h:1.1};
+}
+function buildOverhead(){ // high — roll under (banner / gate)
+  const g=new THREE.Group();
+  const barL=box(0.2,3,0.2,0x6b4226); barL.position.set(-1,1.5,0); g.add(barL);
+  const barR=box(0.2,3,0.2,0x6b4226); barR.position.set(1,1.5,0); g.add(barR);
+  const banner=box(2.4,1.0,0.2,0xff8a1e); banner.position.set(0,2.4,0); g.add(banner);
+  const banner2=box(2.4,0.3,0.22,0x1eb980); banner2.position.set(0,1.85,0); g.add(banner2);
+  g.traverse(o=>{if(o.isMesh)o.castShadow=true;});
+  return {mesh:g, type:"high", len:1.0, h:3.0, clearY:1.7};
+}
+function buildTrain(){ // long — must avoid the lane
+  const g=new THREE.Group();
+  const len=20;
+  const body=box(2.0,2.6,len,0x2f7bff); body.position.y=1.3; g.add(body);
+  const stripe=box(2.05,0.4,len,0xffd34e); stripe.position.y=1.6; g.add(stripe);
+  const front=box(2.0,2.2,1.0,0x1b4fa0); front.position.set(0,1.2,len/2+0.5); g.add(front);
+  g.traverse(o=>{if(o.isMesh)o.castShadow=true;});
+  return {mesh:g, type:"train", len:len, h:2.8};
+}
+
+/* ---------- coin ---------- */
+function buildCoin(){
+  const c=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.34,0.08,16), new THREE.MeshStandardMaterial({color:0xffd34e,metalness:0.7,roughness:0.25,emissive:0x6b5200,emissiveIntensity:0.3}));
+  c.rotation.x=Math.PI/2; c.castShadow=true;
+  return c;
+}
+
+
+/* ---------- quality settings ---------- */
+function qualityConf(){
+  const q = state.settings.graphics;
+  if(q==="low")    return { pr:1,   shadows:false, scenGap:16, fog:120 };
+  if(q==="high")   return { pr:Math.min(devicePixelRatio||1,2), shadows:true,  scenGap:9,  fog:170 };
+  return { pr:Math.min(devicePixelRatio||1,1.5), shadows:true, scenGap:12, fog:150 };
+}
+
+/* ---------- init engine ---------- */
+function initGame(){
+  const wrap = $("game-canvas-wrap");
+  const W = wrap.clientWidth, H = wrap.clientHeight;
+  const conf = qualityConf();
+
+  renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:"high-performance" });
+  renderer.setPixelRatio(conf.pr);
+  renderer.setSize(W, H);
+  renderer.shadowMap.enabled = conf.shadows;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  wrap.appendChild(renderer.domElement);
+
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x9fd6ff);
+  scene.fog = new THREE.Fog(0xbfe3ff, 45, conf.fog);
+
+  camera = new THREE.PerspectiveCamera(62, W/H, 0.1, 400);
+  camera.position.set(0, 5.2, 8.5);
+  camera.lookAt(0, 1.4, -8);
+
+  // lights
+  const amb = new THREE.AmbientLight(0xffffff, 0.75); scene.add(amb);
+  const hemi = new THREE.HemisphereLight(0xcfeaff, 0x6b5436, 0.55); scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xfff2d6, 1.1);
+  sun.position.set(8, 18, 6);
+  if(conf.shadows){
+    sun.castShadow=true;
+    sun.shadow.mapSize.set(1024,1024);
+    sun.shadow.camera.near=1; sun.shadow.camera.far=60;
+    sun.shadow.camera.left=-14; sun.shadow.camera.right=14; sun.shadow.camera.top=14; sun.shadow.camera.bottom=-14;
+  }
+  scene.add(sun);
+
+  // ground tiles
+  for(let i=0;i<NUM_TILES;i++){
+    const t = buildTile();
+    t.position.z = SEG_LEN - i*SEG_LEN;
+    scene.add(t); groundTiles.push(t);
+  }
+
+  // side scenery
+  const scenGap = conf.scenGap;
+  const scenCount = Math.ceil((Math.abs(SPAWN_Z)+40)/scenGap);
+  for(const side of [-1,1]){
+    for(let i=0;i<scenCount;i++){
+      const s = buildScenery(side);
+      s.position.z = 12 - i*scenGap;
+      s.userData = { side, span: scenCount*scenGap };
+      scene.add(s); sideObjs.push(s);
+    }
+  }
+
+  // player
+  player = buildPlayer();
+  scene.add(player);
+
+  clock = new THREE.Clock();
+  engineReady = true;
+  setupControls();
+  window.addEventListener("resize", onResize);
+  loop();
+}
+
+function onResize(){
+  if(!renderer) return;
+  const wrap = $("game-canvas-wrap");
+  const W = wrap.clientWidth, H = wrap.clientHeight;
+  renderer.setSize(W,H); camera.aspect=W/H; camera.updateProjectionMatrix();
+}
+
+/* ---------- reset a run ---------- */
+function resetRun(){
+  // clear obstacles & coins
+  obstacles.forEach(o=>scene.remove(o.mesh)); obstacles=[];
+  coins.forEach(c=>scene.remove(c)); coins=[];
+  speed = 16; distance=0; coinsCollected=0; multiplier=1; multiTimer=0;
+  laneIndex=1; targetX=0; velY=0; posY=0; isJumping=false; isRolling=false; rollTimer=0;
+  invuln=1.2; animTime=0; distSinceRow=0; trainCooldown=30; trainGuardRows=0; trainGuardLane=-1;
+  player.position.set(0,0,0); player.rotation.set(0,0,0); player.scale.set(1,1,1);
+  // reset tiles position
+  groundTiles.forEach((t,i)=>{ t.position.z = SEG_LEN - i*SEG_LEN; });
+  updateHud();
+}
+
+/* ---------- spawn a row of obstacles + coins ---------- */
+function spawnObstacleInLane(lane, type){
+  let ob;
+  if(type==="low") ob=buildBarrier();
+  else if(type==="high") ob=buildOverhead();
+  else if(type==="full") ob = Math.random()<0.5?buildAutoRickshaw():buildCow();
+  ob.mesh.position.set(LANE_X[lane], 0, SPAWN_Z);
+  ob.lane=lane;
+  scene.add(ob.mesh); obstacles.push(ob);
+}
+function spawnCoinTrail(lane, arc){
+  for(let k=0;k<5;k++){
+    const c=buildCoin();
+    const z = SPAWN_Z + k*2.2;
+    let y = 1.0;
+    if(arc){ y = 1.0 + Math.sin((k/4)*Math.PI)*1.6; } // jump arc
+    c.position.set(LANE_X[lane], y, z);
+    c.userData={spin:Math.random()*6};
+    scene.add(c); coins.push(c);
+  }
+}
+function spawnRow(){
+  const lanes=[0,1,2];
+  // occasional train (only when no guard active)
+  if(trainGuardRows<=0 && trainCooldown<=0 && Math.random()<0.16){
+    const lane = (Math.random()*3)|0;
+    const tr = buildTrain();
+    tr.mesh.position.set(LANE_X[lane], 0, SPAWN_Z - tr.len/2);
+    tr.lane=lane; scene.add(tr.mesh); obstacles.push(tr);
+    trainCooldown = 55 + Math.random()*30;
+    trainGuardLane = lane; trainGuardRows = 3; // keep other lanes passable while train is around
+    // coins in a different lane
+    const open = lanes.filter(l=>l!==lane);
+    spawnCoinTrail(open[(Math.random()*open.length)|0], false);
+    return;
+  }
+  trainCooldown -= rowGap;
+
+  // which lanes may be blocked this row
+  let candidates = lanes.slice();
+  let maxBlock = 2;
+  if(trainGuardRows>0){
+    candidates = candidates.filter(l=>l!==trainGuardLane); // never block the train lane's neighbours fully
+    maxBlock = 1; // train already occupies one lane; block at most one more
+    trainGuardRows--;
+  }
+  // decide blocked lanes (always leave at least one lane open)
+  let blockCount = Math.random()<0.42?1:(Math.random()<0.6?2:0);
+  blockCount = Math.min(blockCount, maxBlock, candidates.length-1<0?0:candidates.length-1);
+  if(blockCount<0) blockCount=0;
+  const shuffled = candidates.slice().sort(()=>Math.random()-0.5);
+  const blocked = shuffled.slice(0, blockCount);
+  blocked.forEach(lane=>{
+    const types=["low","high","full"];
+    const type = types[(Math.random()*types.length)|0];
+    spawnObstacleInLane(lane, type);
+  });
+  const open = lanes.filter(l=>!blocked.includes(l));
+  if(open.length){
+    const coinLane = open[(Math.random()*open.length)|0];
+    // arc coins sometimes to reward jumping
+    spawnCoinTrail(coinLane, Math.random()<0.35);
+  }
+}
+
+/* ---------- HUD ---------- */
+function updateHud(){
+  $("hud-coins").textContent = coinsCollected;
+  $("hud-score").textContent = Math.floor(distance);
+  $("hud-multi").textContent = multiplier;
+}
+
+/* ---------- main loop ---------- */
+function loop(){
+  rafId = requestAnimationFrame(loop);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if(running && !paused) step(dt);
+  // idle spin coins even when not running for flair
+  for(const c of coins){ c.rotation.z += dt*4; }
+  if(renderer) renderer.render(scene, camera);
+}
+
+function step(dt){
+  // speed ramp
+  speed = Math.min(44, 16 + distance*0.008);
+  const dz = speed*dt;
+  distance += dz;
+  if(invuln>0) invuln -= dt;
+  if(multiTimer>0){ multiTimer-=dt; if(multiTimer<=0) multiplier=1; }
+
+  // move ground
+  for(const t of groundTiles){
+    t.position.z += dz;
+    if(t.position.z - SEG_LEN/2 > DESPAWN_Z) t.position.z -= NUM_TILES*SEG_LEN;
+  }
+  // move scenery
+  for(const s of sideObjs){
+    s.position.z += dz;
+    if(s.position.z > DESPAWN_Z+6) s.position.z -= s.userData.span;
+  }
+  // move obstacles
+  for(let i=obstacles.length-1;i>=0;i--){
+    const o=obstacles[i];
+    o.mesh.position.z += dz;
+    const tail = o.type==="train" ? o.mesh.position.z + o.len/2 : o.mesh.position.z;
+    if(tail - 2 > DESPAWN_Z){ scene.remove(o.mesh); obstacles.splice(i,1); }
+  }
+  // move coins
+  for(let i=coins.length-1;i>=0;i--){
+    const c=coins[i];
+    c.position.z += dz;
+    if(c.position.z > DESPAWN_Z){ scene.remove(c); coins.splice(i,1); }
+  }
+
+  // spawn rows
+  distSinceRow += dz;
+  if(distSinceRow >= rowGap){ distSinceRow -= rowGap; spawnRow(); }
+
+  // lane movement
+  targetX = LANE_X[laneIndex];
+  player.position.x += (targetX - player.position.x) * Math.min(1, dt*13);
+  player.rotation.y = (targetX - player.position.x) * -0.4;
+  player.rotation.z = (targetX - player.position.x) * 0.12;
+
+  // jump physics
+  if(isJumping){
+    velY -= 55*dt; posY += velY*dt;
+    if(posY<=0){ posY=0; velY=0; isJumping=false; }
+  }
+  // roll
+  if(isRolling){
+    rollTimer -= dt;
+    if(rollTimer<=0){ isRolling=false; player.scale.set(1,1,1); }
+  }
+  player.position.y = posY;
+
+  // run animation
+  if(!isJumping){
+    animTime += dt*speed*0.9;
+    const sw = Math.sin(animTime)*0.8;
+    parts.legL.rotation.x = sw; parts.legR.rotation.x = -sw;
+    parts.shoeL.rotation.x = sw; parts.shoeR.rotation.x = -sw;
+    parts.armL.rotation.x = -sw; parts.armR.rotation.x = sw;
+    parts.handL.position.z = -sw*0.4; parts.handR.position.z = sw*0.4;
+    player.position.y = posY + Math.abs(Math.sin(animTime))*0.06;
+  } else {
+    parts.legL.rotation.x=0.5; parts.legR.rotation.x=-0.3;
+    parts.armL.rotation.x=-1.5; parts.armR.rotation.x=-1.5;
+  }
+  if(isRolling){ player.scale.set(1,0.5,1); } 
+
+  // camera follow & settle shake
+  camera.position.x += (player.position.x*0.35 - camera.position.x)*Math.min(1,dt*6);
+  if(camShake>0){ camShake-=dt; camera.position.y = 5.2 + Math.sin(performance.now()*0.05)*camShake*0.6; }
+  else camera.position.y += (5.2 - camera.position.y)*0.2;
+
+  checkCollisions();
+  updateHud();
+}
+
+function checkCollisions(){
+  const px = player.position.x;
+  // coins
+  for(let i=coins.length-1;i>=0;i--){
+    const c=coins[i];
+    if(Math.abs(c.position.z)<0.95 && Math.abs(c.position.x-px)<1.0){
+      const headY = isRolling ? 0.6 : (posY+1.0);
+      if(Math.abs(c.position.y - headY) < 1.5){
+        scene.remove(c); coins.splice(i,1);
+        coinsCollected += multiplier;
+        multiTimer=2.2; multiplier=Math.min(5, multiplier+1);
+        sCoin(); vibrate(8);
+      }
+    }
+  }
+  if(invuln>0) return;
+  // obstacles
+  for(const o of obstacles){
+    const sameLane = Math.abs(o.mesh.position.x - px) < 1.35;
+    if(!sameLane) continue;
+    const half = o.type==="train" ? o.len/2 : (o.len/2);
+    const overlap = Math.abs(o.mesh.position.z) < (half + 0.85);
+    if(!overlap) continue;
+    if(o.type==="low"){ if(posY < 1.05) return gameOver(); }
+    else if(o.type==="high"){ if(!isRolling) return gameOver(); }
+    else { return gameOver(); } // full / train
+  }
+}
+
+/* ---------- controls ---------- */
+function moveLane(dir){
+  if(!running||paused) return;
+  const ni = Math.max(0, Math.min(2, laneIndex+dir));
+  if(ni!==laneIndex){ laneIndex=ni; beep(300,0.04,"sine",0.03); vibrate(10); }
+}
+function jump(){
+  if(!running||paused) return;
+  if(!isJumping && posY===0){
+    isJumping=true; velY=16;
+    if(isRolling){ isRolling=false; player.scale.set(1,1,1); }
+    sJump(); vibrate(12);
+  }
+}
+function roll(){
+  if(!running||paused) return;
+  if(!isRolling){
+    isRolling=true; rollTimer=0.62;
+    if(isJumping){ velY=-22; } // fast fall
+    beep(220,0.1,"sine",0.04); vibrate(12);
+  }
+}
+function setupControls(){
+  document.addEventListener("keydown", e=>{
+    if(current!=="game") return;
+    switch(e.key){
+      case "ArrowLeft": case "a": case "A": moveLane(-1); break;
+      case "ArrowRight": case "d": case "D": moveLane(1); break;
+      case "ArrowUp": case "w": case "W": case " ": jump(); e.preventDefault(); break;
+      case "ArrowDown": case "s": case "S": roll(); break;
+      case "Escape": if(running&&!paused) pauseGame(); break;
+    }
+  });
+  // touch swipe
+  const wrap=$("game-canvas-wrap");
+  let sx=0, sy=0, st=0;
+  wrap.addEventListener("touchstart", e=>{ const t=e.changedTouches[0]; sx=t.clientX; sy=t.clientY; st=Date.now(); }, {passive:true});
+  wrap.addEventListener("touchend", e=>{
+    if(!state.settings.swipe) return;
+    const t=e.changedTouches[0]; const dx=t.clientX-sx, dy=t.clientY-sy;
+    const adx=Math.abs(dx), ady=Math.abs(dy);
+    if(adx<24 && ady<24){ jump(); return; } // tap = jump
+    if(adx>ady){ moveLane(dx>0?1:-1); }
+    else { dy<0 ? jump() : roll(); }
+  }, {passive:true});
+}
+
+/* ============================================================
+   GAME FLOW
+   ============================================================ */
+function overlay(name){
+  ["start","pause","over"].forEach(n=>$("ov-"+n).classList.toggle("show", n===name));
+  if(!name) ["start","pause","over"].forEach(n=>$("ov-"+n).classList.remove("show"));
+}
+function startGame(){
+  show("game");
+  if(!engineReady){ try{ initGame(); }catch(e){ alert("3D engine failed to load. Check internet connection for Three.js."); console.error(e); return; } }
+  resetRun();
+  overlay("start");
+}
+function runStart(){
+  overlay(null);
+  resetRun();
+  let n=3; $("hud-hint").textContent="Get Ready…";
+  const cd=setInterval(()=>{
+    if(n>0){ $("hud-hint").textContent=n; beep(500,0.1); n--; }
+    else { clearInterval(cd); $("hud-hint").textContent="GO!"; beep(800,0.15); running=true; setTimeout(()=>{$("hud-hint").style.opacity="0";},800); }
+  }, 600);
+  $("hud-hint").style.opacity="1";
+}
+function pauseGame(){ if(!running) return; paused=true; overlay("pause"); }
+function resumeGame(){ paused=false; overlay(null); }
+function restartRun(){ overlay(null); $("hud-hint").style.opacity="1"; running=false; paused=false; runStart(); }
+function exitGame(){ running=false; paused=false; overlay(null); go("home"); }
+
+let lastRunChips=0, doubled=false;
+function gameOver(){
+  running=false; sHit(); camShake=0.9; vibrate([40,30,80]);
+  const dist=Math.floor(distance);
+  const chips = coinsCollected + Math.floor(dist/8);
+  lastRunChips=chips; doubled=false;
+  // update state
+  state.totalRuns++; state.totalCoins+=coinsCollected; state.totalDistance+=dist;
+  const newBest = dist>state.highScore; if(newBest) state.highScore=dist;
+  state.balance += chips;
+  addTx("🏃","Run Reward","+"+fmt(chips), dist+"m • "+coinsCollected+" coins");
+  save();
+  // fill overlay
+  $("over-score").textContent = fmt(dist);
+  $("over-coins").textContent = coinsCollected;
+  $("over-chips").textContent = fmt(chips);
+  $("over-best").textContent = fmt(state.highScore);
+  $("over-best-row").innerHTML = newBest
+    ? '<span>🎉 New Best!</span><b style="color:var(--green-soft)">'+fmt(dist)+'</b>'
+    : '<span>🏆 Best</span><b>'+fmt(state.highScore)+'</b>';
+  const db=$("double-btn"); db.disabled=false; db.textContent="📺 Double Chips (watch ad)";
+  setTimeout(()=>overlay("over"), 600);
+}
+function doubleReward(){
+  if(doubled){ toast("Already doubled!"); return; }
+  doubled=true;
+  const db=$("double-btn"); db.disabled=true; db.textContent="Loading ad…";
+  openModal('<div class="center"><div class="loader"></div><b>Watching ad… (demo)</b><span class="muted" style="font-size:12px;margin-top:6px">Doubling your chips</span></div>');
+  setTimeout(()=>{
+    state.balance += lastRunChips;
+    addTx("📺","Ad Bonus (2x)","+"+fmt(lastRunChips), "Doubled run reward");
+    save(); closeModal();
+    $("over-chips").textContent = fmt(lastRunChips*2);
+    db.textContent="Doubled ✓ +"+fmt(lastRunChips);
+    toast("🎉 Chips doubled! +"+fmt(lastRunChips)); vibrate([20,30,20]);
+  }, 1600);
+}
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+renderHome();
+// preselect first nav
+show("home");
+console.log("Bharat Runner 3D ready");
+</script>
+</body>
+</html>
